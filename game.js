@@ -29,7 +29,7 @@ app.insertAdjacentHTML('beforeend', `
     <h1>Enzo <span>in Malta</span></h1>
     <p class="story">${STORY}</p>
     <button id="btnPlay" type="button">Play</button>
-    <p class="fsHelp" id="fsHelp" hidden>${FS_HELP}</p>
+    <button id="btnA2hs" class="linkBtn" type="button" hidden>Add to Home Screen</button>
   </div>
   <div class="mRight">
     <h2>Start at</h2>
@@ -40,6 +40,22 @@ app.insertAdjacentHTML('beforeend', `
       <button type="button" role="radio" class="opt" data-c="dj" aria-checked="false">DJ Booth Shortcut</button>
     </div>
     <div class="info"><p id="infoA"></p><p id="infoB" class="ctl"></p></div>
+  </div>
+</section>
+<section id="a2hs" role="dialog" aria-modal="true" aria-labelledby="a2Title" data-view="ask" hidden>
+  <div class="card">
+    <div class="vAsk">
+      <h2 id="a2Title">Add Enzo in Malta to your Home Screen?</h2>
+      <p>Launch the game from its own icon and play in landscape.</p>
+      <div class="row"><button id="a2Add" type="button" class="primary">Add to Home Screen</button><button id="a2Play" type="button">Play now</button></div>
+    </div>
+    <div class="vSteps">
+      <h2 id="a2StepsTitle">Add to Home Screen</h2>
+      <p id="a2Warn" class="warn" hidden></p>
+      <div class="how"><svg id="a2Share" viewBox="0 0 24 24" width="40" height="40" aria-label="Safari Share icon" role="img"><path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.500V19.500A1.5 1.5 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500V11.500A1.500 1.500 0 0 0 17.500 10H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><ol id="a2List"></ol></div>
+      <p id="a2Note" class="note" hidden></p>
+      <div class="row"><button id="a2Copy" type="button" hidden>Copy link</button><button id="a2Done" type="button" class="primary">Got it</button></div>
+    </div>
   </div>
 </section>
 <section id="done" hidden>
@@ -87,7 +103,7 @@ function setScene(s) {
   pads.hidden = !(s === 'l1' || s === 'l2' || s === 'l3'); pads.dataset.s = s;
   $('#padA').textContent = s === 'l2' ? 'Slow' : '◀'; $('#padB').textContent = s === 'l2' ? 'Gas' : '▶';
   $('#padRope').hidden = s !== 'l1'; $('#padJump').hidden = s === 'l3';
-  btnAct.hidden = true; menuEl.hidden = s !== 'menu'; doneEl.hidden = s !== 'complete';
+  btnAct.hidden = true; menuEl.hidden = s !== 'menu'; doneEl.hidden = s !== 'complete'; if (s !== 'menu') $('#a2hs').hidden = true;
 }
 
 /* ---------------- Level 1: The Broken Quay ---------------- */
@@ -483,7 +499,40 @@ $('#btnRestart').addEventListener('click', ev => { ev.currentTarget.blur(); fx.l
 
 /* ---------------- Boot ---------------- */
 g1 = freshL1(); pick('1'); setScene('menu'); resize(); syncFs();
-$('#fsHelp').hidden = !!reqFs || isStandalone() || !isTouch();
+
+/* ---------------- Add to Home Screen ---------------- */
+const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAndroid = /Android/.test(UA);
+const inWhatsApp = /WhatsApp/i.test(UA), inAppBrowser = inWhatsApp || /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat/.test(UA);
+const framed = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+const a2 = $('#a2hs'), a2Store = { get() { try { return localStorage.getItem('enzo.a2hs'); } catch (e) { return null; } }, set(v) { try { localStorage.setItem('enzo.a2hs', v); } catch (e) {} } };
+const canOfferInstall = () => (isIOS || isAndroid || isTouch()) && !isStandalone() && !framed;
+let installEvt = null;
+addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installEvt = ev; });
+addEventListener('appinstalled', () => { installEvt = null; a2Store.set('installed'); a2.hidden = true; $('#btnA2hs').hidden = true; });
+function a2Close() { a2Store.set('dismissed'); a2.hidden = true; }
+function a2Steps() {
+  const browser = isIOS ? 'Safari' : 'Chrome', warn = $('#a2Warn'), note = $('#a2Note'), list = $('#a2List');
+  warn.hidden = !inAppBrowser; $('#a2Copy').hidden = !inAppBrowser;
+  if (inAppBrowser) warn.textContent = `This opened inside ${inWhatsApp ? 'WhatsApp’s browser' : 'an in-app browser'}. Open the link in ${browser} first: tap the ⋯ menu (or the compass icon) and choose “Open in ${browser}”. Then follow these steps there.`;
+  $('#a2Share').style.display = isIOS ? '' : 'none';
+  const steps = isIOS ? ['Tap Share in Safari’s toolbar', 'Add to Home Screen', 'Turn on Open as Web App', 'Tap Add'] : ['Tap the ⋮ menu in your browser', 'Choose Install app or Add to Home screen', 'Tap Install or Add'];
+  list.innerHTML = ''; steps.forEach(s => { const li = document.createElement('li'); li.textContent = s; list.appendChild(li); });
+  $('#a2StepsTitle').textContent = isIOS ? 'Share → Add to Home Screen → Open as Web App → Add' : 'Install from your browser’s menu';
+  note.hidden = !isIOS || inAppBrowser; note.textContent = 'Opened this from WhatsApp? Open the link in Safari first, then follow these steps.';
+  a2.dataset.view = 'steps'; a2.hidden = false; $('#a2Done').focus();
+}
+function a2Add() {
+  if (installEvt && !inAppBrowser) { const ev = installEvt; installEvt = null; a2Store.set('dismissed'); a2.hidden = true; try { ev.prompt(); } catch (e) { a2Steps(); } return; }
+  a2Steps();
+}
+$('#a2Add').addEventListener('click', a2Add);
+$('#a2Play').addEventListener('click', a2Close);
+$('#a2Done').addEventListener('click', a2Close);
+$('#btnA2hs').addEventListener('click', a2Add);
+$('#a2Copy').addEventListener('click', () => { const done = () => toast('Link copied. Paste it into ' + (isIOS ? 'Safari' : 'Chrome') + '.'); try { navigator.clipboard.writeText(location.href).then(done, () => toast(location.href, 6000)); } catch (e) { toast(location.href, 6000); } });
+$('#btnA2hs').hidden = !canOfferInstall();
+if (canOfferInstall() && !a2Store.get()) { a2.dataset.view = 'ask'; a2.hidden = false; }
 if (document.fonts && document.fonts.load) { document.fonts.load('20px Bungee'); document.fonts.load('600 12px "Chakra Petch"'); }
 requestAnimationFrame(ts => { last = ts; frame(ts); });
+window.__enzoInstall = { get evt() { return installEvt; } };
 window.__enzo = { get s() { return { scene, score, bank, lvl, g1, g2, g3, dj, cel, cut, VW, SC, OY, music: music.id, now: audioNow(), acState: ac && ac.state, awarded, keys }; }, djLayout, L2_FIN, W2 };
