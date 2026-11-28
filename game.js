@@ -53,8 +53,10 @@ app.insertAdjacentHTML('beforeend', `
       <h2 id="a2StepsTitle">Add to Home Screen</h2>
       <p id="a2Warn" class="warn" hidden></p>
       <div class="how"><svg id="a2Share" viewBox="0 0 24 24" width="40" height="40" aria-label="Safari Share icon" role="img"><path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.500V19.500A1.5 1.5 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500V11.500A1.500 1.500 0 0 0 17.500 10H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><ol id="a2List"></ol></div>
+      <a id="a2Safari" class="bigBtn" href="x-safari-https://sf472.github.io/enzo-in-malta/" hidden>Open in Safari</a>
       <p id="a2Note" class="note" hidden></p>
-      <div class="row"><button id="a2Copy" type="button" hidden>Copy link</button><button id="a2Done" type="button" class="primary">Got it</button></div>
+      <p id="a2Msg" class="msg" role="status" hidden></p>
+      <div class="row"><button id="a2Copy" type="button" hidden>Copy game link</button><button id="a2Done" type="button">Play now</button></div>
     </div>
   </div>
 </section>
@@ -510,16 +512,23 @@ let installEvt = null;
 addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installEvt = ev; });
 addEventListener('appinstalled', () => { installEvt = null; a2Store.set('installed'); a2.hidden = true; $('#btnA2hs').hidden = true; });
 function a2Close() { a2Store.set('dismissed'); a2.hidden = true; }
+const GAME_URL = 'https://sf472.github.io/enzo-in-malta/';
+const iosOther = isIOS && (inAppBrowser || /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\/|YaBrowser|Brave/.test(UA)); // iPhone, but not Safari itself
+function a2Say(s) { const m = $('#a2Msg'); m.textContent = s; m.hidden = !s; }
 function a2Steps() {
-  const browser = isIOS ? 'Safari' : 'Chrome', warn = $('#a2Warn'), note = $('#a2Note'), list = $('#a2List');
-  warn.hidden = !inAppBrowser; $('#a2Copy').hidden = !inAppBrowser;
-  if (inAppBrowser) warn.textContent = `This opened inside ${inWhatsApp ? 'WhatsApp’s browser' : 'an in-app browser'}. Open the link in ${browser} first: tap the ⋯ menu (or the compass icon) and choose “Open in ${browser}”. Then follow these steps there.`;
-  $('#a2Share').style.display = isIOS ? '' : 'none';
-  const steps = isIOS ? ['Tap Share in Safari’s toolbar', 'Add to Home Screen', 'Turn on Open as Web App', 'Tap Add'] : ['Tap the ⋮ menu in your browser', 'Choose Install app or Add to Home screen', 'Tap Install or Add'];
-  list.innerHTML = ''; steps.forEach(s => { const li = document.createElement('li'); li.textContent = s; list.appendChild(li); });
-  $('#a2StepsTitle').textContent = isIOS ? 'Share → Add to Home Screen → Open as Web App → Add' : 'Install from your browser’s menu';
-  note.hidden = !isIOS || inAppBrowser; note.textContent = 'Opened this from WhatsApp? Open the link in Safari first, then follow these steps.';
-  a2.dataset.view = 'steps'; a2.hidden = false; $('#a2Done').focus();
+  const warn = $('#a2Warn'), note = $('#a2Note'), list = $('#a2List'), how = $('#a2hs .how'), androidInApp = !isIOS && inAppBrowser;
+  a2Say(''); $('#a2Safari').hidden = !iosOther; $('#a2Copy').hidden = !(iosOther || androidInApp); how.style.display = iosOther ? 'none' : '';
+  warn.hidden = !(iosOther || androidInApp);
+  if (iosOther) { $('#a2StepsTitle').textContent = 'Open this game in Safari'; warn.textContent = `On iPhone, Add to Home Screen only works from Safari. You are in ${inWhatsApp ? 'WhatsApp’s browser' : inAppBrowser ? 'an in-app browser' : 'another browser'}.`; note.hidden = true; }
+  else {
+    if (androidInApp) warn.textContent = `This opened inside ${inWhatsApp ? 'WhatsApp’s browser' : 'an in-app browser'}. Open the link in Chrome first, then follow these steps there.`;
+    $('#a2Share').style.display = isIOS ? '' : 'none';
+    const steps = isIOS ? ['Tap Share in Safari’s toolbar', 'Choose Add to Home Screen', 'Tap Add'] : ['Tap the ⋮ menu in your browser', 'Choose Install app or Add to Home screen', 'Tap Install or Add'];
+    list.innerHTML = ''; steps.forEach(s => { const li = document.createElement('li'); li.textContent = s; list.appendChild(li); });
+    $('#a2StepsTitle').textContent = isIOS ? 'Share → Add to Home Screen → Add' : 'Install from your browser’s menu';
+    note.hidden = !isIOS; note.textContent = 'No Add to Home Screen in the list? You may be inside another app. Open the link in Safari first.';
+  }
+  a2.dataset.view = 'steps'; a2.hidden = false;
 }
 function a2Add() {
   if (installEvt && !inAppBrowser) { const ev = installEvt; installEvt = null; a2Store.set('dismissed'); a2.hidden = true; try { ev.prompt(); } catch (e) { a2Steps(); } return; }
@@ -529,7 +538,12 @@ $('#a2Add').addEventListener('click', a2Add);
 $('#a2Play').addEventListener('click', a2Close);
 $('#a2Done').addEventListener('click', a2Close);
 $('#btnA2hs').addEventListener('click', a2Add);
-$('#a2Copy').addEventListener('click', () => { const done = () => toast('Link copied. Paste it into ' + (isIOS ? 'Safari' : 'Chrome') + '.'); try { navigator.clipboard.writeText(location.href).then(done, () => toast(location.href, 6000)); } catch (e) { toast(location.href, 6000); } });
+$('#a2Copy').addEventListener('click', () => {
+  const app = isIOS ? 'Safari' : 'Chrome', ok = () => a2Say(`Link copied. Open ${app} and paste the link.`), manual = () => a2Say(`Open ${app} and paste the link: ${GAME_URL}`);
+  try { navigator.clipboard.writeText(GAME_URL).then(ok, manual); } catch (e) { manual(); }
+});
+// the link itself does the handoff on a direct tap; if we are still here shortly after, point to the fallback
+$('#a2Safari').addEventListener('click', () => { setTimeout(() => { if (!document.hidden && !a2.hidden) a2Say('Safari didn’t open? Tap Copy game link, then open Safari and paste the link.'); }, 1500); });
 $('#btnA2hs').hidden = !canOfferInstall();
 if (canOfferInstall() && !a2Store.get()) { a2.dataset.view = 'ask'; a2.hidden = false; }
 if (document.fonts && document.fonts.load) { document.fonts.load('20px Bungee'); document.fonts.load('600 12px "Chakra Petch"'); }
