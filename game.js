@@ -1,6 +1,20 @@
 'use strict';
 /* Enzo in Malta — levels, celebrations, cut-scenes, controls and menus. */
-const LEVELS = { 1: { name: 'The Broken Quay', max: 10, label: 'SAIL' }, 2: { name: 'Jet Ski Fish Run', max: 26, label: 'FISH' }, 3: { name: 'Captain Morgan Party Deck', max: 200, label: 'DJ SET' } };
+const LEVELS = { 1: { name: 'The Broken Quay', max: 10, label: 'SAIL', ico: 'sail' }, 2: { name: 'Jet Ski Fish Run', max: 26, label: 'FISH', ico: 'fish' }, 3: { name: 'Captain Morgan Party Deck', short: 'Party Deck', max: 200, label: 'DJ SET', ico: 'disc' } };
+const svg = (d, extra) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"${extra || ''}>${d}</svg>`;
+const ICO = {
+  sail: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.5v13.2H5.2z" fill="#fff"/><path d="M14 6.2c3.4 2.6 5 5.8 5.2 9.500H14z" fill="#ffe9b0"/><path d="M3 17.500h18l-2.600 3.800H5.600z" fill="#ffc94d"/></svg>`,
+  fish: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12c3-4.500 9-6 13.500-2.200L21 6.500v11l-5-3.300C11.500 18 5.500 16.500 2.500 12z" fill="#7fe9e0"/><circle cx="7.500" cy="11" r="1.300" fill="#123"/></svg>`,
+  disc: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="#fff"/><circle cx="12" cy="12" r="6" fill="none" stroke="#b9a7ff" stroke-width="1.500"/><circle cx="12" cy="12" r="2.200" fill="#ff8fb0"/></svg>`,
+  pig: `<svg viewBox="0 0 24 20" aria-hidden="true"><ellipse cx="12" cy="11" rx="9" ry="6.500" fill="#ff8fb0"/><rect x="6" y="15" width="3" height="4" rx="1" fill="#ff8fb0"/><rect x="15" y="15" width="3" height="4" rx="1" fill="#ff8fb0"/><ellipse cx="3.600" cy="11" rx="2.400" ry="2.800" fill="#ff6f9a"/><path d="M6 6 7.500 2 10 5z" fill="#ff8fb0"/><rect x="10" y="5" width="6" height="1.600" rx=".8" fill="#7a2146"/><circle cx="7.500" cy="9.500" r="1" fill="#2a1020"/></svg>`,
+  restart: svg('<path d="M19.500 12a7.500 7.500 0 1 1-2.400-5.500"/><path d="M19.800 3.800v4.400h-4.400"/>'),
+  fs: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
+  fsExit: svg('<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'),
+  left: svg('<path d="M15 5l-7 7 7 7"/>', ' stroke-width="3"'), right: svg('<path d="M9 5l7 7-7 7"/>', ' stroke-width="3"'),
+  slow: svg('<path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/>'), gas: svg('<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>'),
+  up: svg('<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>', ' stroke-width="3"'),
+  rope: svg('<path d="M3 12h3.500c2.500 0 3.500-3 5.500-3s3 3 5.500 3 2.500-3 0-3-3.500 6-5.500 6-3-3-5.500-3"/><path d="M17.500 12H21"/>', ' stroke-width="2"')
+};
 const STORY = 'Enzo came to Malta for a holiday. By sunset, he had a sail to find and a boat to catch.';
 const FS_HELP = 'Open in Safari → Share → Add to Home Screen → Open as Web App, if offered. Launch from the icon.';
 const INFO = {
@@ -11,16 +25,20 @@ const INFO = {
 };
 app.insertAdjacentHTML('beforeend', `
 <div id="hud" hidden>
-  <div id="score" class="chip"><span class="lab" id="scoreLab">SAIL</span><span class="val" id="scoreVal">0</span><span class="max" id="scoreMax">/10</span></div>
+  <div id="score" class="glass">
+    <span class="ico" id="scoreIco"></span>
+    <span class="col"><span class="lvl" id="scoreLvl"></span><span class="line"><span class="lab" id="scoreLab">SAIL</span><span class="val" id="scoreVal">0</span><span class="max" id="scoreMax">/ 10</span></span></span>
+  </div>
+  <div id="hint" class="glass" role="status" hidden></div>
   <div class="hudR">
-    <div id="bank" class="chip" title="Piggy bank total"><svg viewBox="0 0 24 20" width="22" height="18" aria-hidden="true"><ellipse cx="12" cy="11" rx="9" ry="6.5" fill="#ff8fb0"/><rect x="6" y="15" width="3" height="4" fill="#ff8fb0"/><rect x="15" y="15" width="3" height="4" fill="#ff8fb0"/><ellipse cx="3.6" cy="11" rx="2.4" ry="2.8" fill="#ff6f9a"/><path d="M6 6 7.5 2 10 5z" fill="#ff8fb0"/><rect x="10" y="5" width="6" height="1.6" rx=".8" fill="#3a1226"/><circle cx="7.5" cy="9.5" r="1" fill="#2a1020"/></svg><span class="lab">BANK</span><span class="val" id="bankVal">0</span></div>
-    <button id="btnRestart" class="mini" type="button">Restart</button>
-    <button id="btnFs" class="mini" type="button">Full screen</button>
+    <div id="bank" class="glass" title="Piggy bank total">${ICO.pig}<span class="lab">BANK</span><span class="val" id="bankVal">0</span></div>
+    <button id="btnRestart" class="glass round" type="button" aria-label="Restart level" title="Restart level">${ICO.restart}</button>
+    <button id="btnFs" class="glass round" type="button" aria-label="Full screen" title="Full screen">${ICO.fs}</button>
   </div>
 </div>
 <div id="pads" hidden>
-  <div class="padL"><button class="pad" type="button" data-k="left" id="padA">◀</button><button class="pad" type="button" data-k="right" id="padB">▶</button></div>
-  <div class="padR"><button class="pad small" type="button" data-k="rope" id="padRope">Rope</button><button class="pad" type="button" data-k="jump" id="padJump">Jump</button></div>
+  <div class="padL"><button class="pad glass" type="button" data-k="left" id="padA" aria-label="Move left"></button><button class="pad glass" type="button" data-k="right" id="padB" aria-label="Move right"></button></div>
+  <div class="padR"><button class="pad glass teal" type="button" data-k="rope" id="padRope" aria-label="Rope">${ICO.rope}<span>ROPE</span></button><button class="pad glass amber" type="button" data-k="jump" id="padJump" aria-label="Jump">${ICO.up}<span>JUMP</span></button></div>
 </div>
 <button id="btnAct" type="button" hidden>Board</button>
 <div id="toast" role="status" hidden></div>
@@ -90,10 +108,10 @@ const toV = ev => { const r = cv.getBoundingClientRect(); return { x: (ev.client
 
 /* ---------------- HUD helpers ---------------- */
 function pulse(el) { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
-function setScoreHud(n) { lvl = n; $('#scoreLab').textContent = LEVELS[n].label; $('#scoreMax').textContent = '/' + LEVELS[n].max; $('#scoreVal').textContent = score; }
+function setScoreHud(n) { const L = LEVELS[n]; lvl = n; $('#scoreIco').innerHTML = ICO[L.ico]; $('#scoreLvl').textContent = `LEVEL ${n} · ${(L.short || L.name).toUpperCase()}`; $('#scoreLab').textContent = L.label; $('#scoreMax').textContent = '/ ' + L.max; $('#scoreVal').textContent = score; }
 function addScore(n, x, y) { score += n; $('#scoreVal').textContent = score; pulse($('#score')); burst(x, y, 12); floatText(x, y - 14, '+' + n); sfx.point(); }
 function setBankHud(v) { $('#bankVal').textContent = v; }
-let toastT = 0;
+let toastT = 0, hintNow = '';
 function toast(msg, ms) { toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => toastEl.hidden = true, ms || 2600); }
 function say(s, d) { caption = { s, t: d || 4 }; }
 function showAct(label) { if (label) { if (btnAct.hidden || btnAct.textContent !== label) { btnAct.textContent = label; btnAct.hidden = false; } } else if (!btnAct.hidden) btnAct.hidden = true; }
@@ -103,7 +121,9 @@ function setScene(s) {
   const play = s === 'l1' || s === 'l2' || s === 'l3' || s === 'dj';
   hud.hidden = s === 'menu' || s === 'complete' || s === 'celebrate'; hud.dataset.mode = play ? 'play' : 'cut';
   pads.hidden = !(s === 'l1' || s === 'l2' || s === 'l3'); pads.dataset.s = s;
-  $('#padA').textContent = s === 'l2' ? 'Slow' : '◀'; $('#padB').textContent = s === 'l2' ? 'Gas' : '▶';
+  const l2 = s === 'l2', pa = $('#padA'), pb = $('#padB'); hud.dataset.s = s;
+  pa.innerHTML = l2 ? ICO.slow + '<span>SLOW</span>' : ICO.left; pb.innerHTML = l2 ? ICO.gas + '<span>GAS</span>' : ICO.right;
+  pa.setAttribute('aria-label', l2 ? 'Slow' : 'Move left'); pb.setAttribute('aria-label', l2 ? 'Gas' : 'Move right');
   $('#padRope').hidden = s !== 'l1'; $('#padJump').hidden = s === 'l3';
   btnAct.hidden = true; menuEl.hidden = s !== 'menu'; doneEl.hidden = s !== 'complete'; if (s !== 'menu') $('#a2hs').hidden = true;
 }
@@ -112,13 +132,13 @@ function setScene(s) {
 const QUAYS = [{ x: -300, w: 820, y: 250 }, { x: 600, w: 300, y: 250 }, { x: 1500, w: 460, y: 250 }];
 const P_START = 905, P_END = 1388, SAIL_X = 1800, WL = 284;
 function freshL1() { return { e: { x: 60, y: 250, vx: 0, vy: 0, on: true, gr: QUAYS[0], dir: 1, coy: 0, buf: 0, ph: 0, cp: 60, dead: 0, pose: null }, p: { x: P_START, w: 110, y: 266, tied: true, vx: 0, away: 0 }, cam: 0, sail: false, won: 0 }; }
-function startL1() { score = 0; cut = null; g1 = freshL1(); setScoreHud(1); setScene('l1'); startMusic('harbour'); say('The fisherman’s luzzu has lost its sail. Find it on the far quay!', 5); }
+function startL1() { score = 0; cut = null; g1 = freshL1(); setScoreHud(1); setScene('l1'); startMusic('harbour'); say('Find the fisherman’s missing sail on the far quay', 3.2); }
 function resetPontoon() { const p = g1.p; p.x = P_START; p.tied = true; p.vx = 0; p.away = 0; }
 function ropeAction() {
   const e = g1.e, p = g1.p;
   if (e.gr !== p) { toast('Step onto the wooden pontoon first.'); return; }
-  if (p.tied) { p.tied = false; p.vx = 55; sfx.rope(); say('Rope released. The current carries the pontoon across.', 3); }
-  else if (p.x >= P_END - 70) { p.tied = true; p.vx = 0; sfx.rope(); say('Tied up. Jump onto the far quay!', 3); }
+  if (p.tied) { p.tied = false; p.vx = 55; sfx.rope();  }
+  else if (p.x >= P_END - 70) { p.tied = true; p.vx = 0; sfx.rope();  }
   else if (p.x <= P_START + 30) { p.tied = true; p.vx = 0; p.x = P_START; sfx.rope(); }
   else toast('Wait until the pontoon is near a mooring post.');
 }
@@ -137,61 +157,21 @@ function updateL1(dt) {
   for (const q of QUAYS) if (e.y > q.y + 2 && e.x > q.x - 6 && e.x < q.x + q.w + 6) e.x = e.x < q.x + q.w / 2 ? q.x - 6 : q.x + q.w + 6;
   if (e.on) { if (e.gr === QUAYS[1] && e.x > 625) e.cp = Math.max(e.cp, 640); if (e.gr === QUAYS[2]) e.cp = 1530; }
   if (!p.tied && e.on && e.gr !== p && e.cp < 1500) { p.away += dt; if (p.away > 2.5) { resetPontoon(); toast('The pontoon was pulled back to its mooring.'); } } else if (e.gr === p) p.away = 0;
-  if (e.y > 294) { splash(e.x - g1.cam, WL + 4, 16); sfx.fail(); e.dead = .75; }
-  if (!g1.sail && e.on && Math.abs(e.x - SAIL_X) < 18) { g1.sail = true; g1.won = 1.1; addScore(10, e.x - g1.cam, e.y - 44); }
+  if (e.y > 294) { splash(L1X(e.x), L1Y(281), 18); sfx.fail(); e.dead = .75; }
+  if (!g1.sail && e.on && Math.abs(e.x - SAIL_X) < 18) { g1.sail = true; g1.won = 1.1; addScore(10, L1X(e.x), L1Y(e.y) - 84); }
   camL1(dt);
 }
-function camL1(dt) { g1.cam = lerp(g1.cam, clamp(g1.e.x - VW * .4, 0, 2300 - VW), Math.min(1, dt * 6)); }
-function drawQuay(q) {
-  const x = q.x - g1.cam; if (x > VW || x + q.w < 0) return;
-  ctx.fillStyle = '#c9a565'; ctx.fillRect(x, q.y, q.w, 72);
-  ctx.fillStyle = 'rgba(90,55,20,.22)';
-  for (let r = 0; r < 4; r++) { ctx.fillRect(x, q.y + 10 + r * 16, q.w, 1.5); for (let b = (r % 2) * 17; b < q.w; b += 34) { const bx = x + b; if (bx > -2 && bx < VW) ctx.fillRect(bx, q.y + 10 + r * 16, 1.5, 16); } }
-  ctx.fillStyle = '#f7e3b2'; ctx.fillRect(x - 2, q.y, q.w + 4, 8); ctx.fillStyle = '#fffbe6'; ctx.fillRect(x - 2, q.y, q.w + 4, 2.5);
-  ctx.fillStyle = 'rgba(90,55,20,.4)'; ctx.fillRect(x, q.y + 8, q.w, 2);
-  ctx.fillStyle = '#ff7a3c'; ctx.fillRect(x - 2, q.y, 8, 8); ctx.fillRect(x + q.w - 6, q.y, 8, 8);
-  ctx.fillStyle = '#b8935a'; ctx.fillRect(x + q.w, q.y + 14, 5, 9); ctx.fillRect(x - 6, q.y + 30, 6, 8);
-}
-function bollard(wx) { const x = wx - g1.cam; ctx.fillStyle = '#2b2f3d'; ctx.fillRect(x - 4, 238, 8, 12); ctx.fillStyle = '#d6312b'; rr(x - 6, 234, 12, 6, 2); ctx.fill(); }
-function drawL1() {
-  const cam = g1.cam, t = T, e = g1.e, p = g1.p, c = cut && cut.k === 'handoff' ? cut : null;
-  drawSky(0, 198, t); drawBirds(t); drawSkyline(cam, .12, 184, '#4a2f6b'); drawTown(cam, .3, 199, 0); drawWater(198, VH, 0, t, cam);
-  ship(mod(260 + t * 16 - cam * .6 + 420, VW + 1000) - 420, 238, 1, t);
-  const LC = [['#1f6fc2', '#ffd23f', '#d6312b'], ['#2f9d57', '#ffd23f', '#1f6fc2'], ['#d6312b', '#ffd23f', '#2f9d57']];
-  for (let i = 0; i < 9; i++) { const lx = i * 310 + 150 - cam * .8; if (lx > -60 && lx < VW + 60) luzzu(lx, 248, .85, t, { sail: i % 2, mast: 1, c1: LC[i % 3][0], c2: LC[i % 3][1], c3: LC[i % 3][2] }); }
-  for (const q of QUAYS) drawQuay(q);
-  [300, 880, 1512, 1720].forEach(bollard);
-  // pontoon
-  const px = p.x - cam;
-  ctx.strokeStyle = '#f3e3c0'; ctx.lineWidth = 2;
-  if (p.tied) { ctx.beginPath(); if (p.x < 1100) { ctx.moveTo(880 - cam, 242); ctx.quadraticCurveTo(px - 4, 262, px + 8, 266); } else { ctx.moveTo(1512 - cam, 242); ctx.quadraticCurveTo(px + 112, 262, px + 102, 266); } ctx.stroke(); }
-  else { ctx.beginPath(); ctx.arc(px + 12, 263.5, 3.5, 0, TAU); ctx.stroke(); }
-  ctx.fillStyle = '#2a7fb8'; for (let i = 0; i < 3; i++) { rr(px + 6 + i * 36, 272, 26, 12, 5); ctx.fill(); }
-  ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(px - 6, 284 + Math.sin(t * 3) * .8, 122, 1.5);
-  ctx.fillStyle = '#a8713a'; ctx.fillRect(px, 266, p.w, 8); ctx.fillStyle = '#f0bd7a'; ctx.fillRect(px, 266, p.w, 2.5);
-  ctx.fillStyle = 'rgba(60,30,10,.45)'; for (let i = 1; i < 7; i++) ctx.fillRect(px + i * 15.7, 268, 1.5, 6);
-  ctx.fillStyle = '#ff7a3c'; ctx.fillRect(px, 266, 5, 8); ctx.fillRect(px + p.w - 5, 266, 5, 8);
-  // fisherman and the sail
-  person(118 - cam, 250, FISHER, { pose: 'wave', ph: t * 2.5 });
-  if (!g1.sail) { const sx = SAIL_X - cam, b = Math.sin(t * 3) * 2; ctx.fillStyle = '#8a5a2e'; ctx.fillRect(sx - 12, 238, 24, 12); ctx.fillStyle = '#6b4226'; ctx.fillRect(sx - 1.5, 196, 3, 44);
-    ctx.fillStyle = '#f6ecd0'; ctx.beginPath(); ctx.moveTo(sx + 2, 198); ctx.quadraticCurveTo(sx + 30, 214, sx + 22, 236); ctx.lineTo(sx + 2, 236); ctx.fill(); ctx.fillStyle = '#e5d6ad'; ctx.beginPath(); ctx.moveTo(sx - 2, 204); ctx.lineTo(sx - 18, 236); ctx.lineTo(sx - 2, 236); ctx.fill();
-    star(sx, 184 + b, 7, t * 2, '#ffd23f'); }
-  if (c) {
-    const sk = () => jetski(c.sx - cam, WL + 3 + Math.sin(t * 3) * 1.2, -c.spray * .08, c.spray, t, c.ph === 'arrive' || c.ph === 'settle' ? DRIVER : (c.ph === 'seated' ? ENZO : null));
-    sk();
-    if (c.ph !== 'arrive' && c.ph !== 'settle') person(c.dx - cam, c.dy, DRIVER, { pose: c.dpose, ph: t * (c.dpose === 'walk' ? 12 : 3), dir: c.ddir });
-  }
-  if (e.dead <= 0 && !(c && c.ph === 'seated')) { const pose = e.pose || (g1.won > 0 ? 'dance0' : !e.on ? 'jump' : e.vx ? 'walk' : 'stand'); person(e.x - cam, e.y, ENZO, { pose, ph: e.ph, dir: e.dir });
-    if (g1.sail && g1.won > 0) { ctx.fillStyle = '#f6ecd0'; rr(e.x - cam - 13, e.y - 54, 26, 8, 4); ctx.fill(); ctx.fillStyle = '#d6312b'; ctx.fillRect(e.x - cam - 2, e.y - 54, 4, 8); } }
-  // foreground water and the fisherman's sail-less luzzu
-  ctx.fillStyle = 'rgba(18,96,120,.82)'; ctx.fillRect(0, 322, VW, 40); ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 14; i++) ctx.fillRect(mod(i * 90 - cam * 1.15 + Math.sin(t + i) * 6, VW + 40) - 20, 323, 26, 1.5);
-  luzzu(170 - cam * 1.15, 344, 1.4, t, { mast: 1 }); luzzu(1250 - cam * 1.15, 346, 1.3, t, { sail: 1, c1: '#2f9d57', c3: '#1f6fc2' });
+function l1Hint() {
+  const e = g1.e, p = g1.p; if (g1.sail || e.dead > 0) return '';
+  if (e.cp === 1530) return 'Collect the sail';
+  if (e.gr === p) return p.tied ? (p.x < 1100 ? 'Tap Rope to cast off' : 'Jump onto the far quay') : (p.x >= P_END - 70 ? 'Tap Rope to tie up, or jump ashore' : 'Ride the current');
+  return e.x < 600 ? 'Jump across the gap' : 'Step onto the wooden pontoon';
 }
 
 /* ---------------- Cut-scene: the jet-ski handoff ---------------- */
 function startHandoff() { const park = 2000; cut = { k: 'handoff', ph: 'arrive', t: 0, sx: park + VW, spray: 1, dx: park - 13, dy: WL - 12, dpose: 'stand', ddir: -1, park }; g1.won = 0; g1.e.pose = null; g1.e.vx = 0; setScene('handoff'); startMusic('harbour'); say('A jet ski pulls in beside the quay…', 3.4); }
 function updateHandoff(dt) {
-  const c = cut, e = g1.e; c.t += dt; g1.cam = lerp(g1.cam, clamp(1960 - VW * .6, 0, 2300), Math.min(1, dt * 2.5));
+  const c = cut, e = g1.e; c.t += dt; camL1(dt * .5, 1960 - VW / Z1 * .58);
   const walkTo = (x, sp) => { if (Math.abs(e.x - x) > 2) { e.dir = x > e.x ? 1 : -1; e.x += e.dir * Math.min(sp * dt, Math.abs(x - e.x)); e.ph += dt * 13; e.pose = 'walk'; return false; } e.pose = null; e.vx = 0; return true; };
   if (c.ph === 'arrive') { walkTo(1850, 110); e.dir = 1; const k = easeOut(c.t / 3.2); c.sx = lerp(c.park + VW * .55 + 80, c.park, k); c.spray = 1 - k; if (c.t >= 3.2) { c.ph = 'settle'; c.t = 0; c.spray = 0; } }
   else if (c.ph === 'settle') { if (c.t > .5) { c.ph = 'off'; c.t = 0; say('The driver parks, steps off and comes ashore.', 3); } }
@@ -199,7 +179,7 @@ function updateHandoff(dt) {
   else if (c.ph === 'walk') { c.dpose = 'walk'; c.dx -= 70 * dt; if (c.dx <= 1893) { c.dx = 1893; c.ph = 'wait'; c.dpose = 'wave'; say('The seat is free. Tap Board!', 60); } }
   else if (c.ph === 'wait') showAct('Board');
   else if (c.ph === 'board') { c.ddir = 1; if (walkTo(1946, 150)) { c.ph = 'hop'; c.t = 0; sfx.jump(); } }
-  else if (c.ph === 'hop') { const k = clamp(c.t / .55, 0, 1); e.x = lerp(1946, c.park - 13, k); e.y = lerp(250, WL - 3, k) - Math.sin(k * Math.PI) * 30; e.pose = 'jump'; if (k >= 1) { c.ph = 'seated'; c.t = 0; splash(c.sx - g1.cam, WL + 4, 8); } }
+  else if (c.ph === 'hop') { const k = clamp(c.t / .55, 0, 1); e.x = lerp(1946, c.park - 13, k); e.y = lerp(250, WL - 3, k) - Math.sin(k * Math.PI) * 30; e.pose = 'jump'; if (k >= 1) { c.ph = 'seated'; c.t = 0; splash(L1X(c.sx), L1Y(WL + 2), 8); } }
   else if (c.ph === 'seated') { if (c.t > .8) startL2(); }
 }
 function boardNow() { if (cut && cut.k === 'handoff' && cut.ph === 'wait') { cut.ph = 'board'; cut.t = 0; showAct(null); caption = null; } }
@@ -415,7 +395,7 @@ function drawCel() {
   const pop = easeOut(c.t / .35), fs = Math.min(44, VW * .075);
   ctx.save(); ctx.translate(cx, 62); ctx.scale(.6 + pop * .4, .6 + pop * .4); ctx.rotate(Math.sin(c.t * 3) * .015); txt('LEVEL PASSED!', 0, 0, fs + 'px ' + F_D, '#ffd23f', 'center', ['#d6312b', 7]); ctx.restore();
   txt(`You have successfully passed Level ${c.n} — ${L.name}!`, cx, 100, `600 ${Math.min(13, VW * .023)}px ` + F_U, '#fff');
-  person(cx, 256, ENZO, { s: 2.3, pose: 'dance0', ph: c.t * 8 });
+  drawRig(cx, 266, 1.15, 1, POSES.cheer(c.t), PAL_ENZO);
   ctx.fillStyle = '#12163a'; rr(P.px - 58, P.y - 46, 116, 88, 8); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.stroke();
   txt('LEVEL POINTS', P.px, P.y - 31, '700 9px ' + F_U, '#ffd23f'); txt(String(c.rem), P.px, P.y + 2, '36px ' + F_D, '#fff'); txt(c.pts ? `earned ${c.pts}` : 'no fish this time', P.px, P.y + 30, '600 9px ' + F_U, '#9aa0d0');
   piggy(P.bx, P.y - 4, 1.05, c.bounce);
@@ -428,10 +408,12 @@ function drawCel() {
 /* ---------------- Main loop ---------------- */
 function update(dt) {
   if (caption) { caption.t -= dt; if (caption.t <= 0) caption = null; }
+  const want = caption ? caption.s : (scene === 'l1' ? l1Hint() : '');
+  if (want !== hintNow) { hintNow = want; const h = $('#hint'); if (want) h.textContent = want; h.hidden = !want; }
   updFx(dt);
   if (scene === 'l1') updateL1(dt); else if (scene === 'handoff') updateHandoff(dt); else if (scene === 'l2') updateL2(dt);
   else if (scene === 'board') updateBoard(dt); else if (scene === 'l3') updateL3(dt); else if (scene === 'dj') updateDJ(dt); else if (scene === 'celebrate') updateCel(dt);
-  else if (scene === 'menu') g1.cam = 260 + Math.sin(T * .12) * 230;
+  else if (scene === 'menu') camL1(1, 10 + Math.sin(T * .12) * 95);
 }
 function drawScene(s) {
   if (s === 'menu' || s === 'l1' || s === 'handoff') drawL1(); else if (s === 'l2') drawL2(); else if (s === 'board') drawBoard();
@@ -440,7 +422,6 @@ function drawScene(s) {
 function draw() {
   if (scene === 'celebrate') { drawScene(cel.bg); drawCel(); } else drawScene(scene);
   drawFx();
-  if (caption && scene !== 'celebrate' && scene !== 'menu') { const y = scene === 'dj' ? 118 : 62, fsz = Math.min(12.5, VW * .021); ctx.font = `600 ${fsz}px ` + F_U; const w = ctx.measureText(caption.s).width + 22; ctx.globalAlpha = Math.min(1, caption.t * 2); ctx.fillStyle = 'rgba(8,8,30,.82)'; rr(VW / 2 - w / 2, y - 11, w, 22, 6); ctx.fill(); txt(caption.s, VW / 2, y + .5, `600 ${fsz}px ` + F_U, '#fff8dc'); ctx.globalAlpha = 1; }
 }
 let last = 0;
 function frame(ts) {
@@ -482,7 +463,7 @@ const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: stan
 const isTouch = () => window.matchMedia && matchMedia('(pointer: coarse)').matches;
 const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement;
 function enterFs(quiet) { if (!reqFs) { if (!quiet && !isStandalone()) toast(FS_HELP, 7000); return; } try { const p = reqFs.call(fsRoot); if (p && p.catch) p.catch(() => { if (!quiet) toast(FS_HELP, 7000); }); } catch (e) { if (!quiet) toast(FS_HELP, 7000); } }
-function syncFs() { $('#btnFs').textContent = fsNow() ? 'Exit full screen' : 'Full screen'; $('#btnFs').hidden = isStandalone(); resize(); }
+function syncFs() { const fb = $('#btnFs'), lab = fsNow() ? 'Exit full screen' : 'Full screen'; fb.innerHTML = fsNow() ? ICO.fsExit : ICO.fs; fb.setAttribute('aria-label', lab); fb.title = lab; $('#btnFs').hidden = isStandalone(); resize(); }
 $('#btnFs').addEventListener('click', ev => { ev.currentTarget.blur(); if (fsNow()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else enterFs(false); });
 document.addEventListener('fullscreenchange', syncFs); document.addEventListener('webkitfullscreenchange', syncFs);
 
@@ -501,6 +482,7 @@ $('#btnRestart').addEventListener('click', ev => { ev.currentTarget.blur(); fx.l
 
 /* ---------------- Boot ---------------- */
 g1 = freshL1(); pick('1'); setScene('menu'); resize(); syncFs();
+if (/\/preview\//.test(location.pathname)) $('.mLeft').insertAdjacentHTML('afterbegin', '<span class="badge">Graphics preview</span>');
 
 /* ---------------- Add to Home Screen ---------------- */
 const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAndroid = /Android/.test(UA);
@@ -512,7 +494,8 @@ let installEvt = null;
 addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installEvt = ev; });
 addEventListener('appinstalled', () => { installEvt = null; a2Store.set('installed'); a2.hidden = true; $('#btnA2hs').hidden = true; });
 function a2Close() { a2Store.set('dismissed'); a2.hidden = true; }
-const GAME_URL = 'https://sf472.github.io/enzo-in-malta/';
+const GAME_URL = 'https://sf472.github.io/enzo-in-malta/' + (/\/preview\//.test(location.pathname) ? 'preview/' : '');
+$('#a2Safari').href = 'x-safari-' + GAME_URL;
 const iosOther = isIOS && (inAppBrowser || /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\/|YaBrowser|Brave/.test(UA)); // iPhone, but not Safari itself
 function a2Say(s) { const m = $('#a2Msg'); m.textContent = s; m.hidden = !s; }
 function a2Steps() {
@@ -546,7 +529,7 @@ $('#a2Copy').addEventListener('click', () => {
 $('#a2Safari').addEventListener('click', () => { setTimeout(() => { if (!document.hidden && !a2.hidden) a2Say('Safari didn’t open? Tap Copy game link, then open Safari and paste the link.'); }, 1500); });
 $('#btnA2hs').hidden = !canOfferInstall();
 if (canOfferInstall() && !a2Store.get()) { a2.dataset.view = 'ask'; a2.hidden = false; }
-if (document.fonts && document.fonts.load) { document.fonts.load('20px Bungee'); document.fonts.load('600 12px "Chakra Petch"'); }
+if (document.fonts && document.fonts.load) { document.fonts.load('20px Bungee'); document.fonts.load('600 12px "Chakra Petch"'); document.fonts.load('800 10px Outfit').then(() => { if (ART1) ART1.ferry = paintFerry(); }); }
 requestAnimationFrame(ts => { last = ts; frame(ts); });
 window.__enzoInstall = { get evt() { return installEvt; } };
 window.__enzo = { get s() { return { scene, score, bank, lvl, g1, g2, g3, dj, cel, cut, VW, SC, OY, music: music.id, now: audioNow(), acState: ac && ac.state, awarded, keys }; }, djLayout, L2_FIN, W2 };
