@@ -432,16 +432,17 @@ function drawBoardPainted() {
 const paintedL2 = () => !!(SEA && IMG.skyline && IMG.fish && IMG.ski && IMG.enzo && IMG.ferry);
 
 /* ---------- Level 3, painted: party deck, dancers, console view, piggy bank ---------- */
-const DK = { k: 1079 / 1400, W: 1079, floor: 318 };
+const DK = { k: 1079 / 1400, W: 1079, floor: 322 };
 /* Proportions: the DJ stand is the 110 cm reference. In the painting it measures 126 px from the floor at its base (y 539) to the surface the CDJs sit on (y 413).
    A 165 cm adult is 1.5x that = 189 px at the stand's distance. Size then grows with how far below the horizon (y 284) the feet are. */
-const PX3 = 360 / 667, adultH = y => 189 * PX3 * (y - 284 * PX3) / ((539 - 284) * PX3);
+const PEOPLE = 1.3; // chosen by eye on request: everyone is drawn 30% larger than the 110 cm stand rule gives
+const PX3 = 360 / 667, adultH = y => PEOPLE * 189 * PX3 * (y - 284 * PX3) / ((539 - 284) * PX3);
 const UPRIGHT = { enzo: 402, w: 376, x: 376, m: 382, n: 382 }; // upright height of each character in their own artwork, soles to crown. Dancers: taken from the upright reference paintings, matched to the dance poses by face size, hat or earring, and shoulder width
 const DSPR = {"w0": [0, 76, 198, 318, 44.5], "x0": [206, 76, 198, 318, 44.5], "w1": [412, 81, 233, 313, 85.0], "x1": [653, 81, 233, 313, 85.0], "w2": [894, 14, 109, 380, 41.5], "x2": [1011, 14, 109, 380, 41.5], "m0": [1128, 66, 197, 328, 65.0], "n0": [1333, 66, 197, 328, 65.0], "m1": [1538, 63, 246, 331, 62.0], "n1": [1792, 63, 246, 331, 62.0], "m2": [2046, 0, 124, 394, 31.5], "n2": [2178, 0, 124, 394, 31.5]}; // per frame: x, y, w, h in the sheet, then the planted (left) foot. Frame 2 is the upright pose.
-const DANCE = [{ c: 'w', x: 493, y: 296, off: 0, dir: 1 }, { c: 'm', x: 604, y: 304, off: 1.5, dir: -1 }, { c: 'x', x: 688, y: 293, off: 2, dir: -1 }, { c: 'n', x: 740, y: 302, off: .5, dir: 1 }, { c: 'w', x: 838, y: 295, off: 1, dir: -1 }, { c: 'm', x: 420, y: 306, off: 2.5, dir: 1 }];
+const DANCE = [{ c: 'w', x: 500, y: 300, off: 0, dir: 1 }, { c: 'm', x: 622, y: 308, off: 1.5, dir: -1 }, { c: 'x', x: 716, y: 297, off: 2, dir: -1 }, { c: 'n', x: 752, y: 306, off: .5, dir: 1 }, { c: 'w', x: 868, y: 299, off: 1, dir: -1 }, { c: 'm', x: 404, y: 310, off: 2.5, dir: 1 }];
 function dancer(d, x, y, sc, bp) { // feet stay planted; the pose flips on the beat with a small bounce
   const b = bp + d.off + 66, pose = mod(Math.floor(b), 3), q = DSPR[d.c + pose], k = sc * adultH(d.y) / UPRIGHT[d.c]; // one fixed scale per dancer: nothing stretches between frames // bend, bend, stand; the left foot never moves
-  ctx.fillStyle = 'rgba(40,10,40,.3)'; ctx.beginPath(); ctx.ellipse(x + d.dir * 11 * sc, y + 1, 22 * sc, 4 * sc, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(40,10,40,.3)'; ctx.beginPath(); ctx.ellipse(x + d.dir * 14 * sc, y + 1, 28 * sc, 5 * sc, 0, 0, TAU); ctx.fill();
   ctx.save(); ctx.translate(x, y); ctx.scale(d.dir * k, k); ctx.drawImage(IMG.dancers, q[0], q[1], q[2], q[3], -q[4], -q[3], q[2], q[3]); ctx.restore();
 }
 const paintedL3 = () => !!(IMG.deck && IMG.dancers && IMG.enzo);
@@ -455,7 +456,7 @@ function drawDeckPainted(logicCam, enzo) {
   for (const it of list) {
     if (it.d) { dancer(it.d, it.d.x - camP, it.d.y, 1, bp); continue; }
     const e = g3.e, x = e.x * DK.k - camP, y = DK.floor + e.y;
-    ctx.fillStyle = 'rgba(40,10,40,.32)'; ctx.beginPath(); ctx.ellipse(x, DK.floor + 1, 28, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(40,10,40,.32)'; ctx.beginPath(); ctx.ellipse(x, DK.floor + 1, 34, 6, 0, 0, TAU); ctx.fill();
     const fr = e.y < 0 ? [1, e.vy < 0 ? 2 : 3] : e.mv ? [0, Math.floor(e.ph * .85) % 6] : [1, 0];
     enzoSprite(x, y, e.dir, fr[0], fr[1], adultH(DK.floor) / UPRIGHT.enzo / EZ.s);
     if (!dj && scene === 'l3') star(950 - camP, 150 + Math.sin(t * 4) * 5, 9, t * 2, '#ffd23f');
@@ -472,7 +473,7 @@ function drawDJPainted() {
   // the deck beyond the console, slightly zoomed out, with the dancers spread across the view
   const z = .8, bw = DK.W * z, bx = -(bw - VW) * .45, by = 196 - DK.floor * z;
   ctx.fillStyle = '#2a2a7a'; ctx.fillRect(0, -TOP - 2, VW, VH + TOP + 2); ctx.drawImage(IMG.deck, bx, by, bw, VH * z); { const ih = IMG.deck.naturalHeight, iw = IMG.deck.naturalWidth, fy = by + VH * z - 1; ctx.drawImage(IMG.deck, 0, ih * .86, iw, ih * .14, bx, fy, bw, VH - fy + 2); }
-  const n = DANCE.length, order = [5, 0, 1, 2, 3, 4]; order.forEach((di, i) => dancer(DANCE[di], VW * (i + .5) / n, 196 + (i % 2) * 5, z, bp));
+  const n = DANCE.length, order = [5, 0, 1, 2, 3, 4]; order.forEach((di, i) => dancer(DANCE[di], VW * (i + .5) / n - DANCE[di].dir * 10, 198 + (i % 2) * 5, .66, bp));
   // top panel: live spectrum between the score and bank, then the timing lane
   ctx.fillStyle = '#060818'; ctx.fillRect(0, -TOP - 1, VW, TOP + 1); ctx.fillStyle = 'rgba(6,8,24,.9)'; ctx.fillRect(0, 0, VW, 93);
   const ar = app.getBoundingClientRect(), tall = OY > 70, sx0 = tall ? 12 : Math.max(150, ($('#score').getBoundingClientRect().right - ar.left) / SC + 10), sx1 = VW - (tall ? 12 : Math.max(150, (ar.right - $('.hudR').getBoundingClientRect().left) / SC + 10)), nb = 40, bwid = (sx1 - sx0) / nb;
