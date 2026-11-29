@@ -114,7 +114,7 @@ function setBankHud(v) { $('#bankVal').textContent = v; }
 let toastT = 0, hintNow = '';
 function toast(msg, ms) { toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => toastEl.hidden = true, ms || 2600); }
 function say(s, d) { caption = { s, t: d || 4 }; }
-function showAct(label) { if (label) { if (btnAct.hidden || btnAct.textContent !== label) { btnAct.textContent = label; btnAct.hidden = false; } } else if (!btnAct.hidden) btnAct.hidden = true; }
+function showAct(label) { btnAct.dataset.s = scene; if (label) { if (btnAct.hidden || btnAct.textContent !== label) { btnAct.textContent = label; btnAct.hidden = false; } } else if (!btnAct.hidden) btnAct.hidden = true; }
 function clearInputs() { for (const k in keys) keys[k] = 0; document.querySelectorAll('.pad.on').forEach(b => b.classList.remove('on')); }
 function setScene(s) {
   scene = s; clearInputs();
@@ -169,17 +169,17 @@ function l1Hint() {
 }
 
 /* ---------------- Cut-scene: the jet-ski handoff ---------------- */
-function startHandoff() { const park = 2000; cut = { k: 'handoff', ph: 'arrive', t: 0, sx: park + VW, spray: 1, dx: park - 13, dy: WL - 12, dpose: 'stand', ddir: -1, park }; g1.won = 0; g1.e.pose = null; g1.e.vx = 0; setScene('handoff'); startMusic('harbour'); say('A jet ski pulls in beside the quay…', 3.4); }
+function startHandoff() { const park = 2008; cut = { k: 'handoff', ph: 'arrive', t: 0, sx: park + VW, spray: 1, dx: park - 13, dy: WL - 19, dpose: 'stand', ddir: -1, park }; g1.won = 0; g1.e.pose = null; g1.e.vx = 0; setScene('handoff'); startMusic('harbour'); say('A jet ski pulls in beside the quay…', 3.4); }
 function updateHandoff(dt) {
-  const c = cut, e = g1.e; c.t += dt; camL1(dt * .5, 1960 - VW / Z1 * .58);
+  const c = cut, e = g1.e; c.t += dt; camL1(dt * .5, 1960 - VW / Z1 * .5);
   const walkTo = (x, sp) => { if (Math.abs(e.x - x) > 2) { e.dir = x > e.x ? 1 : -1; e.x += e.dir * Math.min(sp * dt, Math.abs(x - e.x)); e.ph += dt * 13; e.pose = 'walk'; return false; } e.pose = null; e.vx = 0; return true; };
   if (c.ph === 'arrive') { walkTo(1850, 110); e.dir = 1; const k = easeOut(c.t / 3.2); c.sx = lerp(c.park + VW * .55 + 80, c.park, k); c.spray = 1 - k; if (c.t >= 3.2) { c.ph = 'settle'; c.t = 0; c.spray = 0; } }
   else if (c.ph === 'settle') { if (c.t > .5) { c.ph = 'off'; c.t = 0; say('The driver parks, steps off and comes ashore.', 3); } }
-  else if (c.ph === 'off') { const k = clamp(c.t / .7, 0, 1); c.dx = lerp(c.park - 13, 1938, k); c.dy = lerp(WL - 12, 250, k) - Math.sin(k * Math.PI) * 26; c.dpose = 'jump'; if (k >= 1) { c.ph = 'walk'; c.t = 0; } }
+  else if (c.ph === 'off') { const k = clamp(c.t / .7, 0, 1); c.dx = lerp(c.park - 13, 1938, k); c.dy = lerp(WL - 19, 250, k) - Math.sin(k * Math.PI) * 20; c.dpose = 'jump'; if (k >= 1) { c.ph = 'walk'; c.t = 0; } }
   else if (c.ph === 'walk') { c.dpose = 'walk'; c.dx -= 70 * dt; if (c.dx <= 1893) { c.dx = 1893; c.ph = 'wait'; c.dpose = 'wave'; say('The seat is free. Tap Board!', 60); } }
   else if (c.ph === 'wait') showAct('Board');
   else if (c.ph === 'board') { c.ddir = 1; if (walkTo(1946, 150)) { c.ph = 'hop'; c.t = 0; sfx.jump(); } }
-  else if (c.ph === 'hop') { const k = clamp(c.t / .55, 0, 1); e.x = lerp(1946, c.park - 13, k); e.y = lerp(250, WL - 3, k) - Math.sin(k * Math.PI) * 30; e.pose = 'jump'; if (k >= 1) { c.ph = 'seated'; c.t = 0; splash(L1X(c.sx), L1Y(WL + 2), 8); } }
+  else if (c.ph === 'hop') { const k = clamp(c.t / .55, 0, 1); e.x = lerp(1946, c.park - 13, k); e.y = lerp(250, WL - 12, k) - Math.sin(k * Math.PI) * 26; e.pose = 'jump'; if (k >= 1) { c.ph = 'seated'; c.t = 0; splash(L1X(c.sx), L1Y(WL + 2), 8); } }
   else if (c.ph === 'seated') { if (c.t > .8) startL2(); }
 }
 function boardNow() { if (cut && cut.k === 'handoff' && cut.ph === 'wait') { cut.ph = 'board'; cut.t = 0; showAct(null); caption = null; } }
@@ -217,7 +217,8 @@ function drawL2() {
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-5, -4.4, 9, 2); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(5, -1, 1.8, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillRect(5, -1.6, 1.2, 1.2); ctx.restore(); }
   const onW = g.y >= 0, k = g.sp / 330;
   if (onW) { ctx.fillStyle = '#fff'; for (let i = 0; i < 14; i++) { ctx.globalAlpha = (.75 - i * .05) * (.4 + k * .6); ctx.beginPath(); ctx.ellipse(sx - 36 - i * 15 - mod(t * g.sp * .5, 15), W2 + 3 + (i % 2), 9 - i * .4, 2.6, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
-  jetski(sx, W2 + 2 + g.y + (onW ? Math.sin(t * 9) * 1 : 0), onW ? -.03 - k * .05 : clamp(g.vy / 900, -.4, .4), onW ? .35 + k * .65 : 0, t, ENZO);
+  const skY = W2 + 2 + g.y + (onW ? Math.sin(t * 9) * 1 : 0), skT = onW ? -.03 - k * .05 : clamp(g.vy / 900, -.4, .4), skS = onW ? .35 + k * .65 : 0;
+  if (IMG.ski && IMG.enzo) skiArt(sx, skY + 4, 1, skT, .6, 'enzo', t, skS); else jetski(sx, skY, skT, skS, t, ENZO);
   ctx.fillStyle = 'rgba(17,63,99,.5)'; ctx.fillRect(0, W2 + 4, VW, 8); ctx.fillStyle = 'rgba(255,255,255,.4)'; for (let i = 0; i < 16; i++) ctx.fillRect(mod(i * 70 - g.x * 1.1, VW + 40) - 20, W2 + 5 + (i % 3) * 14, 22, 1.5);
 }
 
