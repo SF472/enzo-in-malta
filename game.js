@@ -395,7 +395,7 @@ function drawCel() {
   const pop = easeOut(c.t / .35), fs = Math.min(44, VW * .075);
   ctx.save(); ctx.translate(cx, 62); ctx.scale(.6 + pop * .4, .6 + pop * .4); ctx.rotate(Math.sin(c.t * 3) * .015); txt('LEVEL PASSED!', 0, 0, fs + 'px ' + F_D, '#ffd23f', 'center', ['#d6312b', 7]); ctx.restore();
   txt(`You have successfully passed Level ${c.n} — ${L.name}!`, cx, 100, `600 ${Math.min(13, VW * .023)}px ` + F_U, '#fff');
-  drawRig(cx, 266, 1.15, 1, POSES.cheer(c.t), PAL_ENZO);
+  if (IMG.enzo) { const h = Math.sin(c.t * 8); enzoSprite(cx, 268 - Math.max(0, h) * 10, 1, 1, h > 0 ? 2 : 0, 1.2); } else drawRig(cx, 266, 1.15, 1, POSES.cheer(c.t), PAL_ENZO);
   ctx.fillStyle = '#12163a'; rr(P.px - 58, P.y - 46, 116, 88, 8); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.stroke();
   txt('LEVEL POINTS', P.px, P.y - 31, '700 9px ' + F_U, '#ffd23f'); txt(String(c.rem), P.px, P.y + 2, '36px ' + F_D, '#fff'); txt(c.pts ? `earned ${c.pts}` : 'no fish this time', P.px, P.y + 30, '600 9px ' + F_U, '#9aa0d0');
   piggy(P.bx, P.y - 4, 1.05, c.bounce);

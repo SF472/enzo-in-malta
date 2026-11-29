@@ -132,8 +132,19 @@ function paintHouse() {
 let ART1 = null;
 /* painted artwork supplied as image files; the code-drawn versions above stay as the fallback while these load */
 const IMG = {}, TPX = 2 / 5.2265; // TPX: virtual units per pixel of the reference painting
-for (const [k, f] of [['skyline', 'harbour-skyline.webp'], ['house', 'harbour-house.webp'], ['ferry', 'ferry.webp'], ['luzzu', 'luzzu.webp'], ['stone', 'quay-ring.webp']]) { const im = new Image(); im.onload = () => { IMG[k] = im; if (k === 'stone') stoneQuays(); if (k === 'skyline') skyTop(); }; im.src = 'assets/' + f + '?v=6'; }
+for (const [k, f] of [['skyline', 'harbour-skyline.webp'], ['house', 'harbour-house.webp'], ['ferry', 'ferry.webp'], ['luzzu', 'luzzu.webp'], ['stone', 'quay-ring.webp'], ['enzo', 'enzo-sheet.webp']]) { const im = new Image(); im.onload = () => { IMG[k] = im; if (k === 'stone') stoneQuays(); if (k === 'skyline') skyTop(); }; im.src = 'assets/' + f + '?v=7'; }
 let SKY_EDGE = SKY_TOP, STONE_Q = null;
+/* painted Enzo: 6 x 2 cells of 256 x 512, soles 24 px above each cell's bottom. ax = where his body centre sits in each cell, so frames don't jitter. */
+const EZ = { base: 488, s: .205, ax: [[141, 132, 135, 130, 127, 133], [128, 128, 126, 128, 120, 105]] };
+function enzoSprite(x, y, dir, row, col, k) { const s = EZ.s * (k || 1); ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s); ctx.drawImage(IMG.enzo, col * 256, row * 512, 256, 512, -EZ.ax[row][col], -EZ.base, 256, 512); ctx.restore(); }
+function enzoFrame(e, won) { // [row, column, lift]
+  const a = g1.anim;
+  if (e.pose === 'jump' || !e.on) return a.air < .06 && e.pose !== 'jump' ? [1, 1, 0] : (e.vy < 40 || e.pose === 'jump') ? [1, 2, 0] : [1, 3, 0];
+  if (won) { const h = Math.sin(T * 8); return [1, h > 0 ? 2 : 0, h > 0 ? h * 9 : 0]; }
+  if (a.land < .12) return [1, 4, 0];
+  if (e.vx || e.pose === 'walk') return [0, Math.floor(e.ph * .85) % 6, 0];
+  return [1, 0, 0];
+}
 function skyTop() { try { const [c, x] = mkCanvas(1, 1, 1); x.drawImage(IMG.skyline, 0, 0, IMG.skyline.naturalWidth, 6, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; SKY_EDGE = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (e) {} }
 function stoneQuays() { // build each quay from the painted stone: a plain course mirrored end to end, with mooring rings laid on top
   const im = IMG.stone, PW = 202, H = im.naturalHeight, mk = (x0, x1, brokeL, brokeR) => {
@@ -286,12 +297,13 @@ function drawL1() {
   const t = T, e = g1.e, p = g1.p, cam = g1.cx, c = cut && cut.k === 'handoff' ? cut : null, dt = clamp(t - l1Last, 0, .05); l1Last = t;
   // 1 sky (screen-fixed), 2 skyline (slow), 3 water, 4 ferry, 5 luzzijiet — each moves independently
   const painted = IMG.skyline, skw = painted ? painted.naturalWidth * HZ / painted.naturalHeight : 1500;
-  const sx = painted ? Math.max(VW - skw, -49 - (cam + 32) * Z1 * .04) : -375 - cam * Z1 * .05;
-  if (painted) { ctx.fillStyle = SKY_EDGE; ctx.fillRect(0, -TOP - 2, VW, TOP + 4); ctx.drawImage(painted, 0, 18, painted.naturalWidth, painted.naturalHeight - 18, sx, 0, skw, HZ + .5); }
+  const camMax = 2075 - VW / Z1, skh = painted ? HZ * Math.max(1, (VW + 2) / skw) : HZ, skW = painted ? skw * skh / HZ : skw; // one continuous painting, panned across the whole level
+  const sx = painted ? -clamp((cam + 32) / (camMax + 32), 0, 1) * (skW - VW) : -375 - cam * Z1 * .05;
+  if (painted) { ctx.fillStyle = SKY_EDGE; ctx.fillRect(0, -TOP - 2, VW, TOP + 4); ctx.drawImage(painted, sx, HZ - skh, skW, skh + .5); }
   else { ctx.fillStyle = SKY_TOP; ctx.fillRect(0, -TOP - 2, VW, TOP + 4); ctx.drawImage(ART1.sky, mod(t * 1.2, 60) - 60, -70, Math.max(VW + 60, 700) + 60, 262); ctx.drawImage(ART1.skyline, sx, HZ - 160, 1500, 170); }
   gulls(t);
   waterBack(t, cam * Z1);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, HZ, VW, 46); ctx.clip(); ctx.globalAlpha = painted ? .3 : .2; ctx.translate(Math.sin(t * .9) * 1.2, HZ); ctx.scale(1, -.4); if (painted) ctx.drawImage(painted, sx, -HZ, skw, HZ); else ctx.drawImage(ART1.skyline, sx, -160, 1500, 170); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, HZ, VW, 46); ctx.clip(); ctx.globalAlpha = painted ? .3 : .2; ctx.translate(Math.sin(t * .9) * 1.2, HZ); ctx.scale(1, -.4); if (painted) ctx.drawImage(painted, sx, -skh, skW, skh); else ctx.drawImage(ART1.skyline, sx, -160, 1500, 170); ctx.restore();
   const FW = IMG.ferry ? 236 : 300, fx_ = mod(520 + t * 9 - cam * Z1 * .22 + 320, VW + 1100) - 320, fy = 221 + Math.sin(t * .9) * .7;
   ctx.fillStyle = 'rgba(190,40,50,.22)'; ctx.fillRect(fx_ + 8, fy - 1, FW - 28, 9); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(fx_ + 20, fy + 8, FW - 70, 6);
   const wake = () => { ctx.fillStyle = '#fff'; for (let i = 0; i < 11; i++) { ctx.globalAlpha = .8 - i * .07; ctx.beginPath(); ctx.ellipse(fx_ + 2 - i * 15 - mod(t * 22, 15), fy + .5 + (i % 2), 11 - i * .6, 1.8, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = .85; ctx.beginPath(); ctx.ellipse(fx_ + FW - 12, fy, 13, 2.2, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; };
@@ -326,12 +338,12 @@ function drawL1() {
     const seat = c.ph === 'arrive' || c.ph === 'settle';
     if (seat) drawRig(L1X(c.sx - 13), L1Y(WL - 14) + Math.sin(t * 3) * 1.5, RS, -1, POSES.sit(), PAL_DRIVER);
     else { if (c.dpose !== 'jump') shadow(c.dx, c.dy, 1); drawRig(L1X(c.dx), L1Y(c.dy), RS, c.ddir, rigPose('driver', c.dpose === 'walk' ? POSES.run(t * 9) : c.dpose === 'jump' ? POSES.up() : POSES.wave(t), dt, 18), PAL_DRIVER); }
-    if (c.ph === 'seated') drawRig(L1X(c.sx - 13), L1Y(WL - 14) + Math.sin(t * 3) * 1.5, RS, 1, POSES.sit(), PAL_ENZO);
+    if (c.ph === 'seated') { if (IMG.enzo) enzoSprite(L1X(c.sx - 9), L1Y(WL - 5) + Math.sin(t * 3) * 1.5, 1, 1, 5); else drawRig(L1X(c.sx - 13), L1Y(WL - 14) + Math.sin(t * 3) * 1.5, RS, 1, POSES.sit(), PAL_ENZO); }
   }
   if (e.dead <= 0 && !(c && c.ph === 'seated')) {
     const P = enzoPose(e, g1.won > 0, dt), oy = e.on && e.gr === p ? bob : 0;
     if (e.on) shadow(e.x, e.y, 1); else { const gy = groundBelow(e.x); if (gy) shadow(e.x, gy, clamp(1 - (gy - e.y) / 110, .35, 1)); }
-    drawRig(L1X(e.x), L1Y(e.y) + oy, RS, e.dir, P, PAL_ENZO);
+    if (IMG.enzo) { const [fr, fc, lift] = enzoFrame(e, g1.won > 0); enzoSprite(L1X(e.x), L1Y(e.y) + oy - lift, e.dir, fr, fc); } else drawRig(L1X(e.x), L1Y(e.y) + oy, RS, e.dir, P, PAL_ENZO);
     if (g1.sail && g1.won > 0) { const sx2 = L1X(e.x), sy2 = L1Y(e.y) - 96 * RS - Math.abs(Math.sin(t * 8)) * 4; ctx.fillStyle = '#f8eed2'; rr(sx2 - 24, sy2 - 7, 48, 13, 6); ctx.fill(); ctx.fillStyle = '#d6312b'; ctx.fillRect(sx2 - 3, sy2 - 7, 6, 13); }
   }
   waterFront(t);
