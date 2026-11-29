@@ -62,8 +62,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #menu h1{font-family:var(--f-d);font-weight:400;margin:0;line-height:.92;font-size:clamp(34px,13vh,84px);color:var(--gold);text-shadow:0 .06em 0 var(--red);text-wrap:balance}
 #menu h1 span{display:block;font-size:.56em;color:#fff;text-shadow:0 .08em 0 var(--teal)}
 .story{margin:0;font-size:clamp(13px,3.6vh,17px);line-height:1.35;max-width:34ch;color:var(--ink)}
-#btnPlay{align-self:flex-start;font-family:var(--f-d);font-size:clamp(22px,8vh,38px);padding:.25em 1.3em;border-radius:14px;border:3px solid #fff;background:var(--red);color:#fff;box-shadow:0 6px 0 #7d1218}
-#btnPlay:active,#btnAct:active,#done button:active{box-shadow:0 2px 0 #7d1218;translate:0 4px}
+
+#btnAct:active,#done button:active{box-shadow:0 2px 0 #7d1218;translate:0 4px}
 .linkBtn{align-self:flex-start;background:rgba(8,8,30,.6);border:1.5px solid rgba(255,255,255,.45);border-radius:999px;font-size:12.5px;font-weight:600;padding:7px 13px;color:var(--ink)}
 #a2hs{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:rgba(6,6,24,.66);touch-action:pan-y;overflow:auto;
   padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -96,5 +96,22 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #done button{font-family:var(--f-d);font-size:clamp(15px,5vh,22px);padding:.45em 1.1em;border-radius:12px;border:3px solid #fff;background:var(--red);color:#fff;box-shadow:0 5px 0 #7d1218}
 #done #btnChoose{background:#2a2460;box-shadow:0 5px 0 #14113a}
 .portrait #menu{grid-template-columns:1fr;align-content:start}
-.portrait #menu h1{font-size:clamp(40px,14vw,72px)}.portrait .story{font-size:15px}.portrait #btnPlay{font-size:28px}.portrait .opt{font-size:15px;padding:10px 12px}.portrait .info{font-size:13px}
+.portrait #menu h1{font-size:clamp(40px,14vw,72px)}.portrait .story{font-size:15px}.portrait .opt{font-size:15px;padding:10px 12px}.portrait .info{font-size:13px}
 @media (prefers-reduced-motion:reduce){#btnAct{animation:none}#score.pulse{animation:none}.pad{transition:none}}
+
+/* player profile on the title screen */
+#profile{display:flex;flex-direction:column;gap:clamp(3px,1.2vh,7px);font-family:var(--f-g);max-width:440px}
+#profile p{margin:0}
+.pLab{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.pName{font-weight:800;font-size:clamp(22px,8.5vh,38px);line-height:1.05;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5);overflow-wrap:anywhere}
+.pBank{font-size:clamp(13px,3.8vh,16px);font-weight:700;color:#ffb3cb;font-variant-numeric:tabular-nums}
+.pRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.glassBtn{font-family:var(--f-g);font-weight:600;font-size:13px;letter-spacing:.02em;padding:9px 14px;min-height:40px;border-radius:999px;color:#fff;border:1px solid rgba(255,255,255,.58);background:linear-gradient(180deg,rgba(70,56,78,.55),rgba(34,28,48,.6));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 6px 16px rgba(20,10,30,.34);-webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.glassBtn.primary{font-weight:700;font-size:clamp(16px,5vh,21px);padding:.5em 1.15em;min-height:48px;border:1.5px solid rgba(255,226,160,.95);background:linear-gradient(180deg,rgba(232,160,64,.9),rgba(160,96,28,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 20px rgba(20,10,30,.45)}
+.glassBtn:active{transform:scale(.96);filter:brightness(1.2)}
+#pInput{font-family:var(--f-g);font-size:19px;font-weight:700;color:#fff;background:rgba(8,8,30,.7);border:1.5px solid rgba(255,255,255,.7);border-radius:12px;padding:9px 12px;width:min(100%,300px);box-sizing:border-box;-webkit-user-select:text;user-select:text}
+#pInput:focus{outline:3px solid var(--gold);outline-offset:1px}
+.pEdit{display:flex;flex-direction:column;gap:6px}
+.pErr{color:#ffb3a8;font-size:12.5px;font-weight:600}
+.pNote{font-size:11px;color:var(--muted);line-height:1.3}
