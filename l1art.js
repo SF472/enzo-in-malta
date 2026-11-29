@@ -132,7 +132,7 @@ function paintHouse() {
 let ART1 = null;
 /* painted artwork supplied as image files; the code-drawn versions above stay as the fallback while these load */
 const IMG = {}, TPX = 2 / 5.2265; // TPX: virtual units per pixel of the reference painting
-for (const [k, f] of [['skyline', 'harbour-skyline.webp'], ['house', 'harbour-house.webp'], ['ferry', 'ferry.webp'], ['luzzu', 'luzzu.webp'], ['stone', 'quay-ring.webp'], ['enzo', 'enzo-sheet.webp'], ['fist', 'enzo-fist.webp'], ['fisher', 'fisherman.webp'], ['driver', 'driver.webp'], ['ski', 'jetski.webp'], ['dseat', 'driver-seated.webp'], ['dwalk', 'driver-walk.webp'], ['sea', 'sea.webp'], ['fish', 'sardine.webp'], ['ferryL', 'ferry-large.webp']]) { const im = new Image(); im.onload = () => { IMG[k] = im; if (k === 'stone') stoneQuays(); if (k === 'skyline') skyTop(); if (k === 'sea') seaBuild(); }; im.src = 'assets/' + f + '?v=10'; }
+for (const [k, f] of [['skyline', 'harbour-skyline.webp'], ['house', 'harbour-house.webp'], ['ferry', 'ferry.webp'], ['luzzu', 'luzzu.webp'], ['stone', 'quay-ring.webp'], ['enzo', 'enzo-sheet.webp'], ['fist', 'enzo-fist.webp'], ['fisher', 'fisherman.webp'], ['driver', 'driver.webp'], ['ski', 'jetski.webp'], ['dseat', 'driver-seated.webp'], ['dwalk', 'driver-walk.webp'], ['sea', 'sea.webp'], ['fish', 'sardine.webp'], ['ferryL', 'ferry-large.webp'], ['deck', 'party-deck.webp'], ['dancers', 'dancers.webp'], ['console', 'cdj-console.webp'], ['piggy', 'piggy.webp']]) { const im = new Image(); im.onload = () => { IMG[k] = im; if (k === 'stone') stoneQuays(); if (k === 'skyline') skyTop(); if (k === 'sea') seaBuild(); }; im.src = 'assets/' + f + '?v=11'; }
 let SKY_EDGE = SKY_TOP, STONE_Q = null;
 /* painted Enzo: 6 x 2 cells of 256 x 512, soles 24 px above each cell's bottom. ax = where his body centre sits in each cell, so frames don't jitter. */
 const EZ = { base: 488, s: .205, ax: [[141, 132, 135, 130, 127, 133], [128, 128, 126, 128, 120, 105]] };
@@ -430,3 +430,64 @@ function drawBoardPainted() {
   if (c.t > 5.9) { ctx.fillStyle = `rgba(5,7,26,${clamp((c.t - 5.9) / .6, 0, 1)})`; ctx.fillRect(0, -TOP - 1, VW, VH + TOP + 1); }
 }
 const paintedL2 = () => !!(SEA && IMG.skyline && IMG.fish && IMG.ski && IMG.enzo && IMG.ferry);
+
+/* ---------- Level 3, painted: party deck, dancers, console view, piggy bank ---------- */
+const DK = { k: 1079 / 1400, W: 1079, floor: 318, ez: .262 }; // the game's deck positions are squeezed by k to fit the painting
+const DSPR = {"w0": [0, 0, 187, 300, 77.1], "x0": [195, 0, 187, 300, 77.1], "w1": [390, 5, 219, 295, 140.1], "x1": [617, 5, 219, 295, 140.1], "m0": [844, 3, 179, 297, 108.5], "n0": [1031, 3, 179, 297, 108.5], "m1": [1218, 0, 223, 300, 118.9], "n1": [1449, 0, 223, 300, 118.9]};
+const DANCE = [{ c: 'w', x: 500, y: 302, off: 0, dir: 1 }, { c: 'm', x: 585, y: 312, off: .5, dir: -1 }, { c: 'x', x: 668, y: 298, off: 1, dir: -1 }, { c: 'n', x: 742, y: 310, off: 1.5, dir: 1 }, { c: 'w', x: 818, y: 300, off: .5, dir: -1 }, { c: 'm', x: 440, y: 314, off: 1, dir: 1 }];
+function dancer(d, x, y, sc, bp) { // feet stay planted; the pose flips on the beat with a small bounce
+  const b = bp + d.off + 64, pose = mod(Math.floor(b), 2), fr = b - Math.floor(b), q = DSPR[d.c + pose], k = sc * 107 / 300, bounce = Math.exp(-fr * 7) * .045;
+  ctx.fillStyle = 'rgba(40,10,40,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 26 * sc, 4.5 * sc, 0, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.scale(d.dir * k * (1 + bounce * .6), k * (1 - bounce)); ctx.drawImage(IMG.dancers, q[0], q[1], q[2], q[3], -q[4], -q[3], q[2], q[3]); ctx.restore();
+}
+const paintedL3 = () => !!(IMG.deck && IMG.dancers && IMG.enzo);
+function drawDeckPainted(logicCam, enzo) {
+  const t = T, bp = beatPhase(), camP = clamp((enzo ? g3.e.x * DK.k - VW * .42 : 640 - VW / 2), 0, Math.max(0, DK.W - VW));
+  ctx.fillStyle = '#2a2a7a'; ctx.fillRect(0, -TOP - 2, VW, TOP + 4);
+  if (TOP > 0) ctx.drawImage(IMG.deck, 0, 0, IMG.deck.naturalWidth, 4, -camP, -TOP - 1, DK.W, TOP + 2);
+  ctx.drawImage(IMG.deck, -camP, 0, DK.W, VH);
+  const glow = .1 + .1 * (1 - mod(bp, 1)); ctx.fillStyle = `rgba(255,170,90,${glow})`; ctx.fillRect(0, 272, VW, 88);
+  const list = DANCE.map(d => ({ d, y: d.y })); if (enzo) list.push({ e: 1, y: DK.floor }); list.sort((a, b) => a.y - b.y);
+  for (const it of list) {
+    if (it.d) { dancer(it.d, it.d.x - camP, it.d.y, 1, bp); continue; }
+    const e = g3.e, x = e.x * DK.k - camP, y = DK.floor + e.y;
+    ctx.fillStyle = 'rgba(40,10,40,.32)'; ctx.beginPath(); ctx.ellipse(x, DK.floor + 1, 24, 4.5, 0, 0, TAU); ctx.fill();
+    const fr = e.y < 0 ? [1, e.vy < 0 ? 2 : 3] : e.mv ? [0, Math.floor(e.ph * .85) % 6] : [1, 0];
+    enzoSprite(x, y, e.dir, fr[0], fr[1], DK.ez / EZ.s);
+    if (!dj && scene === 'l3') star(950 - camP, 150 + Math.sin(t * 4) * 5, 9, t * 2, '#ffd23f');
+  }
+}
+/* console geometry, as fractions of the painting */
+const CON = { jog: [[.203, .533, .098, .205], [.823, .533, .098, .205]], deckW: .345 };
+function djLayoutPainted() {
+  const im = IMG.console, ml = Math.max(8, SAFE.l / SC), mr = Math.max(8, SAFE.r / SC), w = Math.min(VW - ml - mr, 590), h = w * im.naturalHeight / im.naturalWidth, x = ml + (VW - ml - mr - w) / 2, y = Math.max(132, VH - SAFE.b / SC - h + 16);
+  return { C: { x, y, w, h }, L: { x, y: y + h * .04, w: w * CON.deckW, h: h * .96 }, M: { x: x + w * CON.deckW, y, w: w * (1 - 2 * CON.deckW), h }, R: { x: x + w * (1 - CON.deckW), y: y + h * .04, w: w * CON.deckW, h: h * .96 }, hx: Math.max(VW * .26, ml + 40) };
+}
+function drawDJPainted() {
+  const L = djLayoutPainted(), now = audioNow(), bp = beatPhase(), t = T, C = L.C;
+  // the deck beyond the console, slightly zoomed out, with the dancers spread across the view
+  const z = .8, bw = DK.W * z, bx = -(bw - VW) * .45, by = 196 - DK.floor * z;
+  ctx.fillStyle = '#2a2a7a'; ctx.fillRect(0, -TOP - 2, VW, VH + TOP + 2); ctx.drawImage(IMG.deck, bx, by, bw, VH * z); { const ih = IMG.deck.naturalHeight, iw = IMG.deck.naturalWidth, fy = by + VH * z - 1; ctx.drawImage(IMG.deck, 0, ih * .86, iw, ih * .14, bx, fy, bw, VH - fy + 2); }
+  const n = DANCE.length, order = [5, 0, 1, 2, 3, 4]; order.forEach((di, i) => dancer(DANCE[di], VW * (i + .5) / n, 196 + (i % 2) * 5, z, bp));
+  // top panel: live spectrum between the score and bank, then the timing lane
+  ctx.fillStyle = '#060818'; ctx.fillRect(0, -TOP - 1, VW, TOP + 1); ctx.fillStyle = 'rgba(6,8,24,.9)'; ctx.fillRect(0, 0, VW, 93);
+  const ar = app.getBoundingClientRect(), tall = OY > 70, sx0 = tall ? 12 : Math.max(150, ($('#score').getBoundingClientRect().right - ar.left) / SC + 10), sx1 = VW - (tall ? 12 : Math.max(150, (ar.right - $('.hudR').getBoundingClientRect().left) / SC + 10)), nb = 40, bwid = (sx1 - sx0) / nb;
+  if (analyser) analyser.getByteFrequencyData(freqData);
+  for (let i = 0; i < nb; i++) { const v = analyser ? freqData[Math.floor(1 + i * 1.6)] / 255 : 0, hh = 2 + v * 38; ctx.fillStyle = `hsl(${310 - i * 3.4},90%,${52 + v * 20}%)`; ctx.fillRect(sx0 + i * bwid + 1, 48 - hh, bwid - 2, hh); }
+  ctx.fillStyle = '#0c1030'; ctx.fillRect(0, 52, VW, 39); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, 71, VW, 1);
+  const hx = L.hx, pps = (VW - hx - 12) / 2.5, mw = clamp(dj.step * pps * .5, 4, 15);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 51, VW, 41); ctx.clip();
+  for (const m of dj.marks) { const x = hx + (m.t - now) * pps; if (x < -20 || x > VW + 20) continue;
+    if (m.g) { ctx.fillStyle = m.st === 1 ? '#ffd23f' : m.st === 2 ? '#5d6278' : '#3ddc97'; ctx.globalAlpha = m.st ? clamp(1 - (now - m.t) * 1.6, 0, 1) : 1; rr(x - mw / 2, 54, mw, 35, 2); ctx.fill(); if (m.st === 0 && x - hx > 14) txt('TAP', x, 60, '700 6.5px ' + F_U, '#06281a'); ctx.globalAlpha = 1; }
+    else { ctx.fillStyle = x < hx ? 'rgba(226,60,60,.4)' : '#e23c3c'; rr(x - mw / 2, 62, mw, 19, 2); ctx.fill(); } }
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.fillRect(hx - 1.5, 50, 3, 43); ctx.beginPath(); ctx.moveTo(hx - 5, 50); ctx.lineTo(hx + 5, 50); ctx.lineTo(hx, 56); ctx.fill();
+  // the console, with live jog-wheel lights and a flash on the tapped deck
+  const sh = ctx.createLinearGradient(0, C.y - 10, 0, C.y + 30); sh.addColorStop(0, 'rgba(10,5,25,0)'); sh.addColorStop(1, 'rgba(10,5,25,.55)'); ctx.fillStyle = sh; ctx.fillRect(0, C.y - 10, VW, VH);
+  ctx.drawImage(IMG.console, C.x, C.y, C.w, C.h);
+  ['L', 'R'].forEach((side, i) => { const j = CON.jog[i], jx = C.x + j[0] * C.w, jy = C.y + j[1] * C.h, rx = j[2] * C.w, ry = j[3] * C.h, lit = dj.flash[side], a = bp * 1.3 + i * 2;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(jx, jy, rx * .9, ry * .9, 0, a, a + .5); ctx.stroke(); ctx.strokeStyle = 'rgba(120,230,255,.7)'; ctx.beginPath(); ctx.ellipse(jx, jy, rx * .9, ry * .9, 0, a + Math.PI, a + Math.PI + .35); ctx.stroke();
+    const kp = 1 - mod(bp, 1); ctx.fillStyle = `rgba(120,220,255,${.15 + kp * .35})`; ctx.beginPath(); ctx.ellipse(jx, jy, rx * .2, ry * .2, 0, 0, TAU); ctx.fill();
+    if (lit > 0) { ctx.strokeStyle = `rgba(255,214,90,${lit})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(jx, jy, rx * 1.02, ry * 1.02, 0, 0, TAU); ctx.stroke(); ctx.fillStyle = `rgba(255,214,90,${lit * .28})`; ctx.fill(); } });
+}
+function piggyPainted(x, y, w, bounce) { const im = IMG.piggy, h = w * im.naturalHeight / im.naturalWidth; ctx.save(); ctx.translate(x, y + h * .5); ctx.scale(1 + bounce * .07, 1 - bounce * .09); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); return { sx: x - w * .01, sy: y - h * .5 + h * .215, h }; }
