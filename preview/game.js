@@ -258,6 +258,7 @@ function updateL3(dt) {
   showAct(atBooth() ? 'Play CDJs' : null);
 }
 function drawDeck(cam, yo, enzo) {
+  if (paintedL3() && !yo) return drawDeckPainted(cam, enzo);
   const t = T, bp = beatPhase(), bph = bp * Math.PI, kickP = 1 - mod(bp, 1);
   ctx.save(); ctx.translate(0, yo);
   drawSky(2, 180, t); drawSkyline(cam * .05 + 300, 1, 178, '#0a0e26'); harbourLights(cam * .05, 176); drawWater(178, 262, 2, t, cam * .1);
@@ -294,6 +295,7 @@ function drawDeck(cam, yo, enzo) {
 
 /* ---------------- DJ booth rhythm game ---------------- */
 function djLayout() {
+  if (paintedL3() && IMG.console) return djLayoutPainted();
   const m = 8, ml = Math.max(m, SAFE.l / SC), mr = Math.max(m, SAFE.r / SC), bot = VH - 4 - SAFE.b / SC, top = 222, h = bot - top;
   const mw = Math.min(118, VW * .17), dw = (VW - ml - mr - mw - m * 2) / 2;
   return { L: { x: ml, y: top, w: dw, h }, M: { x: ml + dw + m, y: top, w: mw, h }, R: { x: ml + dw + m * 2 + mw, y: top, w: dw, h }, hx: Math.max(VW * .26, ml + 40) };
@@ -320,7 +322,7 @@ function updateDJ(dt) {
   dj.flash.L = Math.max(0, dj.flash.L - dt * 5); dj.flash.R = Math.max(0, dj.flash.R - dt * 5);
   if (dj.done) { if (dj.endT > 0) { dj.endT -= dt; if (dj.endT <= 0) celebrate(3, score, gameComplete); } return; }
   const now = audioNow(), win = Math.min(.13, dj.step * .75);
-  for (const m of dj.marks) if (m.g && m.st === 0 && now - m.t > win) { m.st = 2; floatText(djLayout().hx, 110, 'MISS', '#9aa0b8'); }
+  for (const m of dj.marks) if (m.g && m.st === 0 && now - m.t > win) { m.st = 2; floatText(djLayout().hx, 106, 'MISS', '#c9cce0'); }
   while (dj.marks.length && dj.marks[0].t < now - 1.2) dj.marks.shift();
   djFill();
 }
@@ -345,6 +347,7 @@ function drawCDJ(d, side, lit) {
   if (lit > 0) { ctx.strokeStyle = `rgba(255,210,63,${lit})`; ctx.lineWidth = 3; rr(x + 1.5, y + 1.5, w - 3, h - 3, 6); ctx.stroke(); }
 }
 function drawDJ() {
+  if (paintedL3() && IMG.console) return drawDJPainted();
   const L = djLayout(), now = audioNow(), bp = beatPhase();
   drawDeck(clamp(830 - VW / 2, 0, 1400 - VW), -84, false);
   // top panel: live spectrum + timing lane
@@ -382,13 +385,13 @@ function celebrate(n, pts, next) {
   cel = { n, pts, from, rem: pts, shown: from, t: 0, batches, sent: 0, coins: [], bounce: 0, endT: null, next, done: false, bg: scene, st: 0, run: runId, log: [] };
   setScene('celebrate'); sfx.fanfare();
 }
-const celPos = () => ({ px: VW / 2 - Math.min(190, VW * .32), bx: VW / 2 + Math.min(180, VW * .31), y: 226 });
+const celPos = () => ({ px: VW / 2 - Math.min(190, VW * .32), bx: VW / 2 + Math.min(180, VW * .31), y: 226, pw: 132, sx: VW / 2 + Math.min(180, VW * .31) - 1.3, sy: 226 - 4 - 59 + 25.3 });
 function updateCel(dt) {
   const c = cel; if (!c || c.done) return; c.t += dt; c.bounce = Math.max(0, c.bounce - dt * 5);
   const P = celPos(), nb = c.batches.length, gap = nb ? 2.2 / nb : 0;
   if (c.t < 1.5 && c.t > c.st) { c.st += .22; burst(VW / 2 + (Math.random() - .5) * 90, 190 + (Math.random() - .5) * 60, 7); }
   while (c.sent < nb && c.t >= 1.3 + c.sent * gap) { c.coins.push({ v: c.batches[c.sent], k: 0 }); c.sent++; }
-  for (let i = c.coins.length - 1; i >= 0; i--) { const q = c.coins[i]; q.k += dt / .55; if (q.k >= 1) { c.coins.splice(i, 1); c.rem -= q.v; c.shown += q.v; c.bounce = 1; c.log.push(c.shown); sfx.coin(); burst(P.bx, P.y - 30, 3); if (c.rem === 0 && c.sent === nb) { sfx.kaching(); c.endT = c.t + 1.5; burst(P.bx, P.y - 10, 16); } } }
+  for (let i = c.coins.length - 1; i >= 0; i--) { const q = c.coins[i]; q.k += dt / .55; if (q.k >= 1) { c.coins.splice(i, 1); c.rem -= q.v; c.shown += q.v; c.bounce = 1; c.log.push(c.shown); sfx.coin(); burst(P.bx, P.y - 44, 3); if (c.rem === 0 && c.sent === nb) { sfx.kaching(); c.endT = c.t + 1.5; burst(P.bx, P.y - 10, 16); } } }
   if (!nb && c.endT == null && c.t > 1.3) c.endT = c.t + 1.7;
   if (c.endT != null && c.t >= c.endT) { c.done = true; setBankHud(bank); fx.length = 0; if (c.run === runId) c.next(); }
 }
@@ -397,15 +400,18 @@ function drawCel() {
   ctx.fillStyle = 'rgba(8,8,30,.8)'; ctx.fillRect(0, -TOP - 1, VW, VH + TOP + 1);
   const pop = easeOut(c.t / .35), fs = Math.min(44, VW * .075);
   ctx.save(); ctx.translate(cx, 62); ctx.scale(.6 + pop * .4, .6 + pop * .4); ctx.rotate(Math.sin(c.t * 3) * .015); txt('LEVEL PASSED!', 0, 0, fs + 'px ' + F_D, '#ffd23f', 'center', ['#d6312b', 7]); ctx.restore();
-  txt(`You have successfully passed Level ${c.n} — ${L.name}!`, cx, 100, `600 ${Math.min(13, VW * .023)}px ` + F_U, '#fff');
+  txt('You have successfully passed the level!', cx, 98, `600 ${Math.min(14, VW * .025)}px ` + F_U, '#fff'); txt(`LEVEL ${c.n} · ${L.name.toUpperCase()}`, cx, 115, `700 ${Math.min(9, VW * .017)}px ` + F_U, '#ffd76a');
   if (IMG.fist) standee('fist', cx, 270 - Math.abs(Math.sin(c.t * 5)) * 3, 1, 1.2); else if (IMG.enzo) { const h = Math.sin(c.t * 8); enzoSprite(cx, 268 - Math.max(0, h) * 10, 1, 1, h > 0 ? 2 : 0, 1.2); } else drawRig(cx, 266, 1.15, 1, POSES.cheer(c.t), PAL_ENZO);
   ctx.fillStyle = '#12163a'; rr(P.px - 58, P.y - 46, 116, 88, 8); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.stroke();
   txt('LEVEL POINTS', P.px, P.y - 31, '700 9px ' + F_U, '#ffd23f'); txt(String(c.rem), P.px, P.y + 2, '36px ' + F_D, '#fff'); txt(c.pts ? `earned ${c.pts}` : 'no fish this time', P.px, P.y + 30, '600 9px ' + F_U, '#9aa0d0');
-  piggy(P.bx, P.y - 4, 1.05, c.bounce);
+  const painted = !!IMG.piggy; if (painted) piggyPainted(P.bx, P.y - 4, P.pw, c.bounce); else piggy(P.bx, P.y - 4, 1.05, c.bounce);
   const fin = c.endT != null && c.pts > 0;
-  txt('PIGGY BANK', P.bx, P.y + 46, '700 9px ' + F_U, '#ff8fb0'); txt(c.shown + (c.shown === 1 ? ' coin' : ' coins'), P.bx, P.y + 64, (fin ? 22 : 18) + 'px ' + F_D, fin ? '#ffd23f' : '#fff', 'center', ['#3a1226', 4]);
-  for (const q of c.coins) { const k = q.k, x = lerp(P.px + 30, P.bx + 2, k), y = lerp(P.y - 4, P.y - 42, k) - Math.sin(k * Math.PI) * 74; coin(x, y, 7); if (q.v > 1) { coin(x - 7, y + 5, 5.5); coin(x + 7, y + 6, 5.5); txt('×' + q.v, x, y - 13, '700 9px ' + F_U, '#ffd23f'); } }
-  txt(c.pts ? (fin ? `New balance: ${c.shown} coins` : '1 point = 1 coin') : `Zero coins earned. Balance stays at ${c.shown}.`, cx, 322, '700 11px ' + F_U, fin ? '#ffd23f' : '#cfd3ee');
+  txt('PIGGY BANK', P.bx, P.y + 60, '700 9px ' + F_U, '#ff8fb0'); txt(c.shown + (c.shown === 1 ? ' coin' : ' coins'), P.bx, P.y + 78, (fin ? 22 : 18) + 'px ' + F_D, fin ? '#ffd23f' : '#fff', 'center', ['#3a1226', 4]);
+  const tx = painted ? P.sx : P.bx + 2, ty = painted ? P.sy : P.y - 42;
+  ctx.save(); if (painted) { ctx.beginPath(); ctx.rect(0, -TOP, VW, ty + TOP + 1.5); ctx.clip(); } // coins vanish as they pass the lip of the slot
+  for (const q of c.coins) { const k = q.k, x = lerp(P.px + 30, tx, k), y = lerp(P.y - 4, ty + (painted ? 9 : 0), k) - Math.sin(Math.min(1, k * 1.08) * Math.PI) * 78, r = painted ? 7 - Math.max(0, k - .8) * 8 : 7; coin(x, y, r); if (q.v > 1) { coin(x - 7, y - 6, 5.5); coin(x + 7, y - 7, 5.5); if (k < .85) txt('×' + q.v, x, y - 17, '700 9px ' + F_U, '#ffd23f'); } }
+  ctx.restore();
+  txt(c.pts ? (fin ? `New balance: ${c.shown} coins` : '1 point = 1 coin') : `Zero coins earned. Balance stays at ${c.shown}.`, cx, 336, '700 11px ' + F_U, fin ? '#ffd23f' : '#cfd3ee');
 }
 
 /* ---------------- Main loop ---------------- */
