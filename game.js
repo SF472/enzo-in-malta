@@ -21,7 +21,7 @@ const INFO = {
   '1': ['Cross the broken harbour quay at sunset and bring back the cream sail. Jump the gap, ride the wooden pontoon over the water, then jump ashore.', 'iPhone: hold ◀ ▶ to walk, tap Jump, tap Rope on the pontoon. Mac: Left/Right or A/D to walk, Space to jump, E for the rope.'],
   '2': ['Ride the turquoise jet ski across the harbour. Catch up to 26 jumping fish, then cross the finish flag.', 'iPhone: hold Gas or Slow, tap Jump. Mac: Right to accelerate, Left to slow down, Space to jump.'],
   '3': ['Come aboard the Captain Morgan party cruise. Walk past the bar and the dancers to the DJ booth, then play the set.', 'iPhone: hold ◀ ▶ to walk, tap Play CDJs, then tap either deck on the green marker. Mac: Left/Right or A/D, Space to start and to tap the beat.'],
-  'dj': ['Testing shortcut: start right at the decks. Tap when the green marker crosses the white line. 20 hits makes 200 points.', 'iPhone: tap either CDJ. Mac: press Space or click a deck.']
+  'dj': ['Start right at the decks. Tap when the green marker crosses the white line. 20 hits makes 200 points.', 'iPhone: tap either CDJ. Mac: press Space or click a deck.']
 };
 app.insertAdjacentHTML('beforeend', `
 <div id="hud" hidden>
@@ -64,14 +64,15 @@ app.insertAdjacentHTML('beforeend', `
     <button id="btnA2hs" class="linkBtn" type="button" hidden>Add to Home Screen</button>
   </div>
   <div class="mRight">
-    <h2>Start at</h2>
-    <div class="opts" role="radiogroup" aria-label="Start at">
+    <h2>Practice</h2>
+    <p class="pracNote">Try any level. Practice coins are not added to your piggy bank.</p>
+    <div class="opts" role="radiogroup" aria-label="Practice level">
       <button type="button" role="radio" class="opt" data-c="1" aria-checked="true">Level 1 — The Broken Quay</button>
       <button type="button" role="radio" class="opt" data-c="2" aria-checked="false">Level 2 — Jet Ski Fish Run</button>
       <button type="button" role="radio" class="opt" data-c="3" aria-checked="false">Level 3 — Captain Morgan Party Deck</button>
       <button type="button" role="radio" class="opt" data-c="dj" aria-checked="false">DJ Booth Shortcut</button>
     </div>
-    <div class="info"><p id="infoA"></p><p id="infoB" class="ctl"></p></div>
+    <div class="info"><p id="infoA"></p><p id="infoB" class="ctl"></p><button id="btnPractice" type="button" class="glassBtn">Practice this level</button></div>
   </div>
 </section>
 <section id="a2hs" role="dialog" aria-modal="true" aria-labelledby="a2Title" data-view="ask" hidden>
@@ -95,7 +96,8 @@ app.insertAdjacentHTML('beforeend', `
 <section id="done" hidden>
   <h1>GAME COMPLETE!</h1>
   <p>Enzo found the sail, caught the boat and played the set.</p>
-  <p class="final">Enzo’s piggy bank: <b id="finalBank">0</b> coins</p>
+  <p class="final"><span id="finalLab">Enzo’s piggy bank:</span> <b id="finalBank">0</b> coins</p>
+  <p id="finalNote" hidden></p>
   <div class="row"><button id="btnAgain" type="button">Play Again</button><button id="btnChoose" type="button">Choose Level</button></div>
 </section>`);
 const hud = $('#hud'), pads = $('#pads'), btnAct = $('#btnAct'), menuEl = $('#menu'), doneEl = $('#done'), toastEl = $('#toast');
@@ -389,12 +391,12 @@ function drawDJ() {
   for (let i = 0; i < 8; i++) { const v = analyser ? freqData[2 + (i % 2)] / 255 : 0, on = (7 - i) / 8 < v; ctx.fillStyle = on ? (i < 2 ? '#e23c3c' : i < 4 ? '#ffd23f' : '#3ddc97') : '#12141c'; ctx.fillRect(M.x + M.w / 2 - 4, M.y + 20 + i * 6, 8, 4.5); }
   ctx.fillStyle = '#0c0d12'; ctx.fillRect(M.x + 14, M.y + M.h - 15, M.w - 28, 4); ctx.fillStyle = '#d8dbe6'; rr(M.x + M.w / 2 - 6 + Math.sin(bp * .4) * 5, M.y + M.h - 20, 12, 14, 2); ctx.fill();
 }
-function gameComplete() { $('#finalBank').textContent = bank; setScene('complete'); startMusic('techno'); }
+function gameComplete() { $('#finalBank').textContent = bank; $('#finalLab').textContent = practice ? 'Practice total:' : 'Enzo’s piggy bank:'; $('#finalNote').hidden = !practice; $('#finalNote').textContent = `Practice only. Your saved piggy bank still holds ${profile.coins} ${profile.coins === 1 ? 'coin' : 'coins'}.`; $('#btnAgain').textContent = practice ? 'Practice Again' : 'Play Again'; setScene('complete'); startMusic('techno'); }
 
 /* ---------------- Celebration and piggy bank ---------------- */
 function celebrate(n, pts, next) {
   if (awarded[n]) return; awarded[n] = true;
-  const from = bank; bank += pts; profile.coins = bank; profile.payouts.push({ level: n, coins: pts, at: Date.now() }); if (profile.payouts.length > 200) profile.payouts.shift(); saveProfile(); stopMusic(); fx.length = 0; caption = null;
+  const from = bank; bank += pts; if (!practice) { profile.coins = bank; profile.payouts.push({ level: n, coins: pts, at: Date.now() }); if (profile.payouts.length > 200) profile.payouts.shift(); saveProfile(); } stopMusic(); fx.length = 0; caption = null;
   const nb = pts ? Math.min(pts, 10) : 0, batches = []; for (let i = 0; i < nb; i++) batches.push(Math.floor(pts / nb) + (i < pts % nb ? 1 : 0));
   cel = { n, pts, from, rem: pts, shown: from, t: 0, batches, sent: 0, coins: [], bounce: 0, endT: null, next, done: false, bg: scene, st: 0, run: runId, log: [] };
   setScene('celebrate'); sfx.fanfare();
@@ -420,12 +422,12 @@ function drawCel() {
   txt('LEVEL POINTS', P.px, P.y - 31, '700 9px ' + F_U, '#ffd23f'); txt(String(c.rem), P.px, P.y + 2, '36px ' + F_D, '#fff'); txt(c.pts ? `earned ${c.pts}` : 'no fish this time', P.px, P.y + 30, '600 9px ' + F_U, '#9aa0d0');
   const painted = !!IMG.piggy; if (painted) piggyPainted(P.bx, P.y - 4, P.pw, c.bounce); else piggy(P.bx, P.y - 4, 1.05, c.bounce);
   const fin = c.endT != null && c.pts > 0;
-  txt('PIGGY BANK', P.bx, P.y + 60, '700 9px ' + F_U, '#ff8fb0'); txt(c.shown + (c.shown === 1 ? ' coin' : ' coins'), P.bx, P.y + 78, (fin ? 22 : 18) + 'px ' + F_D, fin ? '#ffd23f' : '#fff', 'center', ['#3a1226', 4]);
+  txt(practice ? 'PRACTICE COINS' : 'PIGGY BANK', P.bx, P.y + 60, '700 9px ' + F_U, '#ff8fb0'); txt(c.shown + (c.shown === 1 ? ' coin' : ' coins'), P.bx, P.y + 78, (fin ? 22 : 18) + 'px ' + F_D, fin ? '#ffd23f' : '#fff', 'center', ['#3a1226', 4]);
   const tx = painted ? P.sx : P.bx + 2, ty = painted ? P.sy : P.y - 42;
   ctx.save(); if (painted) { ctx.beginPath(); ctx.rect(0, -TOP, VW, ty + TOP + 1.5); ctx.clip(); } // coins vanish as they pass the lip of the slot
   for (const q of c.coins) { const k = q.k, x = lerp(P.px + 30, tx, k), y = lerp(P.y - 4, ty + (painted ? 9 : 0), k) - Math.sin(Math.min(1, k * 1.08) * Math.PI) * 78, r = painted ? 7 - Math.max(0, k - .8) * 8 : 7; coin(x, y, r); if (q.v > 1) { coin(x - 7, y - 6, 5.5); coin(x + 7, y - 7, 5.5); if (k < .85) txt('×' + q.v, x, y - 17, '700 9px ' + F_U, '#ffd23f'); } }
   ctx.restore();
-  txt(c.pts ? (fin ? `New balance: ${c.shown} coins` : '1 point = 1 coin') : `Zero coins earned. Balance stays at ${c.shown}.`, cx, 336, '700 11px ' + F_U, fin ? '#ffd23f' : '#cfd3ee');
+  txt(practice ? 'Practice: these coins are not saved' : c.pts ? (fin ? `New balance: ${c.shown} coins` : '1 point = 1 coin') : `Zero coins earned. Balance stays at ${c.shown}.`, cx, 336, '700 11px ' + F_U, fin ? '#ffd23f' : '#cfd3ee');
 }
 
 /* ---------------- Main loop ---------------- */
@@ -516,13 +518,16 @@ $('#pInput').addEventListener('keydown', ev => { if (ev.key === 'Escape') editNa
 /* ---------------- Menus ---------------- */
 function pick(c) { choice = c; document.querySelectorAll('.opt').forEach(b => b.setAttribute('aria-checked', b.dataset.c === c ? 'true' : 'false')); $('#infoA').textContent = INFO[c][0]; $('#infoB').textContent = INFO[c][1]; }
 document.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => pick(b.dataset.c)));
-function startGame(c) {
-  initAudio(); runId++; profile.started = true; saveProfile(); bank = profile.coins; awarded = {}; cel = null; cut = null; dj = null; fx.length = 0; setBankHud(bank);
+let practice = false, lastChoice = '1';
+function startGame(c, prac) {
+  practice = !!prac; lastChoice = c; $('#bank .lab').textContent = practice ? 'PRACTICE' : 'BANK'; $('#bank').title = practice ? 'Practice coins (not saved)' : 'Piggy bank total';
+  initAudio(); runId++; if (!practice) { profile.started = true; saveProfile(); } bank = practice ? 0 : profile.coins; awarded = {}; cel = null; cut = null; dj = null; fx.length = 0; setBankHud(bank);
   if (c === '1') startL1(); else if (c === '2') startL2(); else if (c === '3') startL3(); else startDJ();
 }
 function showMenu() { runId++; stopMusic(); cel = null; cut = null; dj = null; caption = null; fx.length = 0; g1 = freshL1(); setScene('menu'); renderProfile(); }
-$('#btnPlay').addEventListener('click', ev => { ev.currentTarget.blur(); if (isTouch() && !isStandalone() && innerWidth > innerHeight) enterFs(false); startGame(choice); });
-$('#btnAgain').addEventListener('click', ev => { ev.currentTarget.blur(); startGame('1'); });
+$('#btnPlay').addEventListener('click', ev => { ev.currentTarget.blur(); if (isTouch() && !isStandalone() && innerWidth > innerHeight) enterFs(false); startGame('1', false); });
+$('#btnPractice').addEventListener('click', ev => { ev.currentTarget.blur(); if (isTouch() && !isStandalone() && innerWidth > innerHeight) enterFs(false); startGame(choice, true); });
+$('#btnAgain').addEventListener('click', ev => { ev.currentTarget.blur(); if (practice) startGame(lastChoice, true); else startGame('1', false); });
 $('#btnChoose').addEventListener('click', ev => { ev.currentTarget.blur(); showMenu(); });
 $('#btnRestart').addEventListener('click', ev => { ev.currentTarget.blur(); fx.length = 0; if (scene === 'l1') startL1(); else if (scene === 'l2') startL2(); else if (scene === 'l3') startL3(); else if (scene === 'dj') startDJ(); });
 
@@ -578,5 +583,5 @@ if (canOfferInstall() && !a2Store.get()) { a2.dataset.view = 'ask'; a2.hidden = 
 if (document.fonts && document.fonts.load) { document.fonts.load('20px Bungee'); document.fonts.load('600 12px "Chakra Petch"'); document.fonts.load('800 10px Outfit').then(() => { if (ART1) ART1.ferry = paintFerry(); }); }
 requestAnimationFrame(ts => { last = ts; frame(ts); });
 window.__enzoInstall = { get evt() { return installEvt; } };
-window.__enzoProfile = { get p() { return profile; }, key: PKEY };
+window.__enzoProfile = { get p() { return profile; }, key: PKEY, get practice() { return practice; } };
 window.__enzo = { get s() { return { scene, score, bank, lvl, g1, g2, g3, dj, cel, cut, VW, SC, OY, music: music.id, now: audioNow(), acState: ac && ac.state, awarded, keys }; }, djLayout, L2_FIN, W2 };
