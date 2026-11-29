@@ -197,11 +197,12 @@ function updateL2(dt) {
   const target = keys.right ? 330 : keys.left ? 85 : 175; g.sp += (target - g.sp) * Math.min(1, dt * 2.4); g.x += g.sp * dt;
   g.buf -= dt; if (g.buf > 0 && g.y >= 0) { g.vy = -400; g.y = -0.01; g.buf = 0; sfx.jump(); }
   if (g.y < 0) { g.vy += 950 * dt; g.y += g.vy * dt; if (g.y >= 0) { g.y = 0; g.vy = 0; splash(VW * .28, W2 + 2, 10); sfx.splash(); } }
-  for (const f of g.fish) { if (f.got) continue; const s = fishS(f); if (s < .06 || Math.abs(f.x - g.x) > 30) continue; const fy = W2 + 6 - s * f.h, top = W2 + g.y - 50;
+  for (const f of g.fish) { if (f.got) continue; const s = fishS(f); if (s < .06 || Math.abs(f.x - g.x) > 44) continue; const fy = W2 + 6 - s * f.h, top = W2 + g.y - 50;
     if (fy > top && fy < W2 + g.y + 6) { f.got = true; addScore(1, VW * .28 - 8, W2 + g.y - 40); } }
   if (g.x >= L2_FIN) { g.done = true; celebrate(2, score, startBoardShip); }
 }
 function drawL2() {
+  if (paintedL2()) return drawL2Painted();
   const g = g2, t = T, sx = VW * .28, cam = g.x - sx;
   drawSky(1, 192, t); drawBirds(t); drawSkyline(cam, .06, 182, '#3a2760'); drawTown(cam, .18, 195, 1); drawWater(193, VH, 1, t, cam);
   const shx = sx + (L2_FIN + 430 - g.x) * .8; if (shx < VW + 320 && shx > -320) ship(shx, 240, 1, t);
@@ -224,8 +225,9 @@ function drawL2() {
 
 /* ---------------- Cut-scene: boarding the ship ---------------- */
 function startBoardShip() { cut = { k: 'board', t: 0, music: false }; setScene('board'); startMusic('jetski'); say('Enzo rides alongside the Captain Morgan…', 3); }
-function updateBoard(dt) { const c = cut; c.t += dt; if (c.t > 3.3 && !c.said) { c.said = 1; say('…parks the jet ski and climbs aboard.', 3); sfx.jump(); } if (c.t >= 5.0 && !c.music) { c.music = true; startMusic('techno'); } if (c.t >= 6.5) startL3(); }
+function updateBoard(dt) { const c = cut; c.t += dt; if (c.t > 3.3 && !c.said) { c.said = 1; say('…parks the jet ski and steps aboard.', 3); sfx.jump(); } if (c.t >= 5.0 && !c.music) { c.music = true; startMusic('techno'); } if (c.t >= 6.5) startL3(); }
 function drawBoard() {
+  if (paintedL2() && IMG.ferryL) return drawBoardPainted();
   const c = cut, t = T, wl = 300, shx = VW / 2 + 60, lx = shx - 224, park = lx - 30;
   drawSky(2, 200, t); drawSkyline(c.t * 6, 1, 198, '#0a0e26'); harbourLights(c.t * 6, 196); drawWater(198, VH, 2, t, c.t * 20);
   ship(shx, wl, 2, t, { still: 1 });

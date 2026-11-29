@@ -132,7 +132,7 @@ function paintHouse() {
 let ART1 = null;
 /* painted artwork supplied as image files; the code-drawn versions above stay as the fallback while these load */
 const IMG = {}, TPX = 2 / 5.2265; // TPX: virtual units per pixel of the reference painting
-for (const [k, f] of [['skyline', 'harbour-skyline.webp'], ['house', 'harbour-house.webp'], ['ferry', 'ferry.webp'], ['luzzu', 'luzzu.webp'], ['stone', 'quay-ring.webp'], ['enzo', 'enzo-sheet.webp'], ['fist', 'enzo-fist.webp'], ['fisher', 'fisherman.webp'], ['driver', 'driver.webp'], ['ski', 'jetski.webp'], ['dseat', 'driver-seated.webp'], ['dwalk', 'driver-walk.webp']]) { const im = new Image(); im.onload = () => { IMG[k] = im; if (k === 'stone') stoneQuays(); if (k === 'skyline') skyTop(); }; im.src = 'assets/' + f + '?v=9'; }
+for (const [k, f] of [['skyline', 'harbour-skyline.webp'], ['house', 'harbour-house.webp'], ['ferry', 'ferry.webp'], ['luzzu', 'luzzu.webp'], ['stone', 'quay-ring.webp'], ['enzo', 'enzo-sheet.webp'], ['fist', 'enzo-fist.webp'], ['fisher', 'fisherman.webp'], ['driver', 'driver.webp'], ['ski', 'jetski.webp'], ['dseat', 'driver-seated.webp'], ['dwalk', 'driver-walk.webp'], ['sea', 'sea.webp'], ['fish', 'sardine.webp'], ['ferryL', 'ferry-large.webp']]) { const im = new Image(); im.onload = () => { IMG[k] = im; if (k === 'stone') stoneQuays(); if (k === 'skyline') skyTop(); if (k === 'sea') seaBuild(); }; im.src = 'assets/' + f + '?v=10'; }
 let SKY_EDGE = SKY_TOP, STONE_Q = null;
 /* painted Enzo: 6 x 2 cells of 256 x 512, soles 24 px above each cell's bottom. ax = where his body centre sits in each cell, so frames don't jitter. */
 const EZ = { base: 488, s: .205, ax: [[141, 132, 135, 130, 127, 133], [128, 128, 126, 128, 120, 105]] };
@@ -140,14 +140,14 @@ function enzoSprite(x, y, dir, row, col, k) { const s = EZ.s * (k || 1); ctx.sav
 /* single painted figures: h = height on screen, ax = body centre in the image (px), soles at the bottom edge */
 const STAND = { fist: { h: 83.2, ax: 148 }, fisher: { h: 78, ax: 132.7 }, driver: { h: 88, ax: 174.4 }, dwalk: { h: 79.9, ax: 160.5 } };
 /* painted jet ski. (x, y) is the middle of the craft at the waterline; riders are placed by putting their hands on the grips. */
-const SKI = { w: 168, wl: .85, grip: [.496, .078] };
+const SKI = { w: 186, wl: .85, grip: [.496, .078], rider: .9 };
 function skiArt(x, y, face, tilt, k, rider, t, spray) {
   const im = IMG.ski, w = SKI.w, h = w * im.naturalHeight / im.naturalWidth, gx = (SKI.grip[0] - .5) * w, gy = (SKI.grip[1] - SKI.wl) * h;
   ctx.save(); ctx.translate(x, y); ctx.scale(k * face, k); ctx.rotate(tilt);
   if (spray > .02) { ctx.fillStyle = '#fff'; for (let i = 0; i < 16; i++) { const q = mod(t * 2.2 + i / 16, 1), a = (1 - q) * spray; ctx.globalAlpha = a * .85; ctx.beginPath(); ctx.arc(-w * .47 - q * (60 + rnd(i) * 60) * spray, -5 - Math.sin(q * Math.PI) * (20 + rnd(i + 4) * 34) * spray, 2.6 + rnd(i + 2) * 3.4, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
   ctx.drawImage(im, -w / 2, -h * SKI.wl, w, h);
-  if (rider === 'driver' && IMG.dseat) { const dh = 46, dw = dh * IMG.dseat.naturalWidth / IMG.dseat.naturalHeight; ctx.drawImage(IMG.dseat, gx - .923 * dw, gy - .423 * dh, dw, dh); }
-  else if (rider === 'enzo' && IMG.enzo) ctx.drawImage(IMG.enzo, 1280, 512, 256, 512, gx - 225 * EZ.s, gy - 292.7 * EZ.s - 3, 256 * EZ.s, 512 * EZ.s);
+  if (rider === 'driver' && IMG.dseat) { const dh = 46, dw = dh * IMG.dseat.naturalWidth / IMG.dseat.naturalHeight; ctx.drawImage(IMG.dseat, gx - .923 * dw, gy - .423 * dh + 3, dw, dh); }
+  else if (rider === 'enzo' && IMG.enzo) { const es = EZ.s * SKI.rider; ctx.drawImage(IMG.enzo, 1280, 512, 256, 512, gx - 225 * es, gy - 292.7 * es, 256 * es, 512 * es); }
   ctx.restore();
 }
 function standee(k, x, y, dir, scale) { const im = IMG[k], d = STAND[k], s = d.h / im.naturalHeight * (scale || 1); ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s); ctx.drawImage(im, -d.ax, -im.naturalHeight); ctx.restore(); }
@@ -370,3 +370,63 @@ function drawL1() {
   if (skiFront) skiFront();
 }
 function groundBelow(x) { for (const s of [QUAYS[0], QUAYS[1], QUAYS[2], g1.p]) if (x >= s.x - 4 && x <= s.x + s.w + 4) return s.y; return 0; }
+
+/* ---------- painted sea: one painting, mirrored so it tiles without a seam, drawn in thin bands that scroll faster toward the viewer ---------- */
+let SEA = null;
+function seaBuild() { const im = IMG.sea, w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w * 4; c.height = h; const x = c.getContext('2d'); for (let i = 0; i < 4; i++) { x.save(); if (i % 2) { x.translate((i + 1) * w, 0); x.scale(-1, 1); } else x.translate(i * w, 0); x.drawImage(im, 0, 0); x.restore(); } SEA = { c, w, h }; }
+function seaDraw(y0, y1, scroll, t, n) {
+  n = n || 30; const k = SEA.h / (y1 - y0), period = SEA.w * 2 / k, bh = (y1 - y0) / n, sw = Math.min(VW * k, SEA.w * 2);
+  for (let i = 0; i < n; i++) { const d = (i + .5) / n, f = .08 + 2.6 * Math.pow(d, 1.5), off = mod(scroll * f + Math.sin(t * .8 + i * .55) * (1 + d * 3), period) * k; ctx.drawImage(SEA.c, off, i * SEA.h / n, sw, SEA.h / n, 0, y0 + i * bh, VW, bh + .6); }
+}
+const seaF = (y, y0, y1) => .08 + 2.6 * Math.pow(clamp((y - y0) / (y1 - y0), 0, 1), 1.5);
+
+/* ---------- Level 2, painted ---------- */
+const HZ2 = 188;
+function l2Backdrop(prog, scroll, t) {
+  const sk = IMG.skyline, skw = sk.naturalWidth * HZ2 / sk.naturalHeight, skh = HZ2 * Math.max(1, (VW + 2) / skw), skW = skw * skh / HZ2, sx = -clamp(prog, 0, 1) * (skW - VW);
+  ctx.fillStyle = SKY_EDGE; ctx.fillRect(0, -TOP - 2, VW, TOP + 4); ctx.drawImage(sk, sx, HZ2 - skh, skW, skh + .5);
+  seaDraw(HZ2, VH, scroll, t);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, HZ2, VW, 40); ctx.clip(); ctx.globalAlpha = .26; ctx.translate(Math.sin(t * .9) * 1.2, HZ2); ctx.scale(1, -.36); ctx.drawImage(sk, sx, -skh, skW, skh); ctx.restore();
+  const g = ctx.createLinearGradient(0, HZ2, 0, HZ2 + 14); g.addColorStop(0, 'rgba(255,214,160,.5)'); g.addColorStop(1, 'rgba(255,214,160,0)'); ctx.fillStyle = g; ctx.fillRect(0, HZ2, VW, 14);
+  gulls(t);
+}
+function ferryAt(x, y, w, t) { const im = IMG.ferry, h = w * im.naturalHeight / im.naturalWidth; ctx.fillStyle = 'rgba(190,40,50,.2)'; ctx.fillRect(x + 8, y, w - 28, 8); ctx.drawImage(im, x, y + 3 - h + Math.sin(t * .9) * .7, w, h);
+  ctx.fillStyle = '#fff'; for (let i = 0; i < 11; i++) { ctx.globalAlpha = .8 - i * .07; ctx.beginPath(); ctx.ellipse(x + 2 - i * 15 - mod(t * 22, 15), y + .5 + (i % 2), 11 - i * .6, 1.8, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = .7; for (let i = 0; i < 16; i++) ctx.fillRect(x + 6 + i * (w - 20) / 16 + Math.sin(t * 3 + i) * 2, y + 1 + Math.sin(t * 2 + i * 2) * .7, 9, 1.3); ctx.globalAlpha = 1; }
+function drawL2Painted() {
+  const g = g2, t = T, sx = VW * .28, cam = g.x - sx;
+  l2Backdrop(g.x / L2_FIN, cam, t);
+  const shx = sx + (L2_FIN + 430 - g.x) * .8; if (shx < VW + 320 && shx > -320) ferryAt(shx, 236, 236, t);
+  if (IMG.luzzu) for (let i = 0; i < 9; i++) { const lx = i * 860 + 420 - cam * seaF(226, HZ2, VH); if (lx < -80 || lx > VW + 80) continue; const lw = 84, lh = lw * IMG.luzzu.naturalHeight / IMG.luzzu.naturalWidth, by = 226 + Math.sin(t * 1.4 + i * 2) * 1.2; ctx.save(); ctx.translate(lx, by); ctx.rotate(Math.sin(t * 1.1 + i) * .022); ctx.drawImage(IMG.luzzu, -lw / 2, -lh + 3.5, lw, lh); ctx.restore(); ctx.fillStyle = 'rgba(255,255,255,.6)'; for (let k = 0; k < 6; k++) ctx.fillRect(lx - 40 + k * 14 + Math.sin(t * 2.4 + k) * 2, by + 1, 8, 1.2); }
+  for (let b = Math.floor(cam / 450) * 450; b < cam + VW + 50; b += 450) { const bx = b - cam + 200, by = W2 - 6 + Math.sin(t * 2 + b) * 1.5; ctx.fillStyle = '#e23c3c'; ctx.beginPath(); ctx.arc(bx, by, 6.5, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(bx - 6.3, by - 2, 12.6, 3); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(bx - 9, W2 + 1, 18, 1.3); }
+  const fxp = L2_FIN - cam; if (fxp < VW + 60) { ctx.fillStyle = '#e23c3c'; ctx.beginPath(); ctx.arc(fxp, W2 - 2, 9, 0, TAU); ctx.fill(); ctx.fillStyle = '#f4f1e6'; ctx.fillRect(fxp - 1.5, W2 - 96, 3, 92);
+    for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) { ctx.fillStyle = (r + q) % 2 ? '#111' : '#fff'; ctx.fillRect(fxp + 2 + q * 7, W2 - 96 + r * 7 + Math.sin(t * 6 + q * .7) * 1.6, 7, 7); }
+    txt('FINISH', fxp + 22, W2 - 106, '700 11px ' + F_U, '#fff', 'center', ['rgba(60,20,40,.8)', 3]); }
+  const fw = 31, fh = fw * IMG.fish.naturalHeight / IMG.fish.naturalWidth;
+  for (const f of g.fish) { const x = f.x - cam; if (f.got || x < -40 || x > VW + 40) continue; const a = T * f.w + f.ph, sn = Math.sin(a);
+    if (Math.abs(sn) < .18) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, W2 + 3, 11, 3, 0, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 4; k++) ctx.fillRect(x - 9 + k * 6, W2 - 2 - Math.abs(sn) * 30 * rnd(k + f.x), 1.8, 1.8); }
+    if (sn <= 0) continue; ctx.save(); ctx.translate(x, W2 + 6 - sn * f.h); ctx.rotate(.27 - Math.cos(a) * .95); ctx.drawImage(IMG.fish, -fw / 2, -fh / 2, fw, fh); ctx.restore(); }
+  const onW = g.y >= 0, k = g.sp / 330;
+  if (onW) { ctx.fillStyle = '#fff'; for (let i = 0; i < 16; i++) { ctx.globalAlpha = (.8 - i * .05) * (.4 + k * .6); ctx.beginPath(); ctx.ellipse(sx - 58 - i * 15 - mod(t * g.sp * .5, 15), W2 + 4 + (i % 2), 10 - i * .45, 2.6, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
+  skiArt(sx, W2 + 6 + g.y + (onW ? Math.sin(t * 9) : 0), 1, onW ? -.03 - k * .05 : clamp(g.vy / 900, -.4, .4), .6, 'enzo', t, onW ? .35 + k * .65 : 0);
+  if (onW) { ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 9; i++) ctx.fillRect(sx - 52 + i * 12 + Math.sin(t * 5 + i) * 2.5, W2 + 6 + Math.sin(t * 4 + i * 2), 8, 1.4); }
+}
+
+/* ---------- finish-line clip: pulling alongside the ferry and stepping aboard ---------- */
+function drawBoardPainted() {
+  const c = cut, t = T, FWd = 700, im = IMG.ferryL, FH = FWd * im.naturalHeight / im.naturalWidth, wl = 304, fx0 = Math.min(150, VW - 560), K = .7;
+  l2Backdrop(1, 4000 + c.t * 26, t);
+  ctx.fillStyle = 'rgba(190,40,50,.2)'; ctx.fillRect(fx0 + 20, wl, FWd - 60, 14);
+  ctx.drawImage(im, fx0, wl + 5 - FH + Math.sin(t * .9) * .8, FWd, FH);
+  ctx.fillStyle = '#fff'; for (let i = 0; i < 12; i++) { ctx.globalAlpha = .8 - i * .06; ctx.beginPath(); ctx.ellipse(fx0 + 4 - i * 22 - mod(t * 30, 22), wl + 2 + (i % 2), 18 - i, 3, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = .75; for (let i = 0; i < 30; i++) ctx.fillRect(fx0 + 10 + i * 23 + Math.sin(t * 3 + i) * 3, wl + 3 + Math.sin(t * 2 + i * 2), 13, 1.6); ctx.globalAlpha = 1;
+  const park = fx0 + 26, deckX = fx0 + 36, deckY = wl + 5 - FH + .81 * FH, es = EZ.s * K, k = easeOut(c.t / 3), skx = lerp(-90, park, k), sky = wl + 12 + Math.sin(t * 3) * 1.2, riding = c.t < 3.3;
+  const enzo = (x, y, row, col, a) => { ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(es, es); ctx.drawImage(IMG.enzo, col * 256, row * 512, 256, 512, -EZ.ax[row][col], -EZ.base, 256, 512); ctx.restore(); };
+  if (!riding) { // hop from the saddle to the stern platform, then walk into the ship
+    if (c.t < 3.9) { const h = clamp((c.t - 3.3) / .6, 0, 1); enzo(lerp(park - 8, deckX, h), lerp(sky - 14, deckY, h) - Math.sin(h * Math.PI) * 22, 1, h < .55 ? 2 : 3, 1); }
+    else if (c.t < 4.05) enzo(deckX, deckY, 1, 4, 1);
+    else { const h = clamp((c.t - 4.05) / 1.1, 0, 1), u = clamp((c.t - 5.15) / .75, 0, 1); enzo(deckX + h * 60 + u * 14, deckY - u * 46, 0, Math.floor(c.t * 10) % 6, 1 - u); } // along the stern platform, then up the stairs
+  }
+  skiArt(skx, sky, 1, -(1 - k) * .06, K, riding ? 'enzo' : null, t, 1 - k);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 8; i++) ctx.fillRect(skx - 46 + i * 12 + Math.sin(t * 4 + i) * 2, sky + 1 + Math.sin(t * 3 + i * 2), 8, 1.3);
+  if (c.t > 5.9) { ctx.fillStyle = `rgba(5,7,26,${clamp((c.t - 5.9) / .6, 0, 1)})`; ctx.fillRect(0, -TOP - 1, VW, VH + TOP + 1); }
+}
+const paintedL2 = () => !!(SEA && IMG.skyline && IMG.fish && IMG.ski && IMG.enzo && IMG.ferry);
