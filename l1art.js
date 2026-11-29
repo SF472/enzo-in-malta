@@ -130,6 +130,23 @@ function paintHouse() {
   return cvs;
 }
 let ART1 = null;
+/* painted artwork supplied as image files; the code-drawn versions above stay as the fallback while these load */
+const IMG = {}, TPX = 2 / 5.2265; // TPX: virtual units per pixel of the reference painting
+for (const [k, f] of [['skyline', 'harbour-skyline.webp'], ['house', 'harbour-house.webp'], ['ferry', 'ferry.webp'], ['luzzu', 'luzzu.webp'], ['stone', 'quay-ring.webp']]) { const im = new Image(); im.onload = () => { IMG[k] = im; if (k === 'stone') stoneQuays(); if (k === 'skyline') skyTop(); }; im.src = 'assets/' + f + '?v=6'; }
+let SKY_EDGE = SKY_TOP, STONE_Q = null;
+function skyTop() { try { const [c, x] = mkCanvas(1, 1, 1); x.drawImage(IMG.skyline, 0, 0, IMG.skyline.naturalWidth, 6, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; SKY_EDGE = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (e) {} }
+function stoneQuays() { // build each quay from the painted stone: a plain course mirrored end to end, with mooring rings laid on top
+  const im = IMG.stone, PW = 202, H = im.naturalHeight, mk = (x0, x1, brokeL, brokeR) => {
+    const w = Math.ceil((x1 - x0) / TPX * Z1), c = document.createElement('canvas'); c.width = w; c.height = H; const x = c.getContext('2d'), R = rng(x0 + 5);
+    for (let px = 0, i = 0; px < w; px += PW, i++) { x.save(); if (i % 2) { x.translate(px + PW, 0); x.scale(-1, 1); } else x.translate(px, 0); x.drawImage(im, 0, 0, PW, H, 0, 0, PW + .5, H); x.restore(); }
+    const [rc, rx] = mkCanvas(74, 100, 1); rx.drawImage(im, 206, 42, 74, 100, 0, 0, 74, 100); rx.globalCompositeOperation = 'destination-in'; const g = rx.createRadialGradient(37, 48, 26, 37, 48, 46); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); rx.fillStyle = g; rx.fillRect(0, 0, 74, 100);
+    for (let px = 330 + R() * 200; px < w - 120; px += 620 + R() * 260) x.drawImage(rc, px, 42);
+    x.globalCompositeOperation = 'destination-out'; const bite = side => { for (let k = 0; k < 6; k++) { const y = 40 + R() * 130, d = 5 + R() * 16, ex = side ? w : 0; x.beginPath(); x.moveTo(ex, y - 14); x.lineTo(ex + (side ? -d : d), y); x.lineTo(ex, y + 14 + R() * 10); x.fill(); } };
+    if (brokeL) bite(0); if (brokeR) bite(1); x.globalCompositeOperation = 'source-atop';
+    for (const side of [0, 1]) { const gg = x.createLinearGradient(side ? w - 14 : 0, 0, side ? w : 14, 0); gg.addColorStop(side ? 0 : 1, 'rgba(90,40,30,0)'); gg.addColorStop(side ? 1 : 0, 'rgba(90,40,30,.38)'); x.fillStyle = gg; x.fillRect(side ? w - 14 : 0, 0, 14, H); }
+    return c; };
+  STONE_Q = [mk(-112, 520, false, true), mk(600, 900, true, true), mk(1500, 1960, true, false)];
+}
 function buildArt1() { ART1 = { sky: paintSky(), skyline: paintSkyline(), ferry: paintFerry(), house: paintHouse(), quays: [paintQuay(-112, 520, false, true), paintQuay(600, 900, true, true), paintQuay(1500, 1960, true, false)], qx: [-112, 600, 1500] }; }
 
 /* ---------- live-drawn pieces ---------- */
@@ -160,8 +177,9 @@ function gulls(t) { for (let i = 0; i < 4; i++) { const cyc = mod(t * (9 + i * 3
   ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.7 * s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 9 * s, y - f * 5 * s); ctx.quadraticCurveTo(x - 4 * s, y - 4 * s - f, x, y); ctx.quadraticCurveTo(x + 4 * s, y - 4 * s - f, x + 9 * s, y - f * 5 * s); ctx.stroke(); ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.ellipse(x, y + .6, 2.6 * s, 1.3 * s, 0, 0, TAU); ctx.fill(); } }
 const HZ = 192; // horizon / far shoreline on screen
 function waterBack(t, cam) {
-  const g = ctx.createLinearGradient(0, HZ, 0, VH); g.addColorStop(0, '#8fd6cf'); g.addColorStop(.12, '#3cbcc6'); g.addColorStop(.5, '#17a3b8'); g.addColorStop(1, '#0e7896'); ctx.fillStyle = g; ctx.fillRect(0, HZ, VW, VH - HZ);
+  const g = ctx.createLinearGradient(0, HZ, 0, VH); g.addColorStop(0, '#6fc6cc'); g.addColorStop(.1, '#2fb0c4'); g.addColorStop(.5, '#1296b6'); g.addColorStop(1, '#0a6d97'); ctx.fillStyle = g; ctx.fillRect(0, HZ, VW, VH - HZ);
   for (let i = 0; i < 150; i++) { const d = rnd(i + 20), dd = d * d, y = HZ + 2 + dd * (VH - HZ - 4), sp = .25 + dd * .9, w = (6 + rnd(i + 9) * 22) * (.5 + dd * 1.6) * (.75 + .25 * Math.sin(t * 1.7 + i)), x = mod(rnd(i) * 2400 - cam * sp + t * (4 + dd * 9) * (i % 2 ? 1 : -.6), VW + 120) - 60, k = i % 5;
+    if (i < 56) { ctx.fillStyle = k === 0 ? `rgba(255,170,110,${.42 - dd * .25})` : k === 1 ? 'rgba(8,84,140,.26)' : k === 2 ? 'rgba(96,226,220,.28)' : k === 3 ? 'rgba(255,214,170,.22)' : 'rgba(20,120,170,.3)'; rr(x - w, y, w * 3.2, 1.6 + dd * 2.6, 1.5); ctx.fill(); }
     ctx.fillStyle = k === 0 ? `rgba(255,196,130,${.5 - dd * .3})` : k === 1 ? `rgba(255,150,150,${.3 - dd * .2})` : k === 2 ? 'rgba(200,255,246,.42)' : k === 3 ? 'rgba(12,84,128,.3)' : 'rgba(120,230,225,.3)'; ctx.fillRect(x, y, w, .9 + dd * 1.6); }
 }
 function waterFront(t) {
@@ -259,7 +277,7 @@ function enzoPose(e, won, dt) {
 
 /* ---------- camera + the full Level 1 frame ---------- */
 function camL1(dt, target) {
-  const vw = VW / Z1; if (target === undefined) target = clamp(g1.e.x - vw * .3, -100, 2075 - vw);
+  const vw = VW / Z1; if (target === undefined) target = clamp(g1.e.x - vw * .3, -32, 2075 - vw);
   g1.cx = g1.cx === undefined ? target : lerp(g1.cx, target, Math.min(1, dt * 5)); g1.cam = g1.cx;
 }
 let l1Last = 0;
@@ -267,22 +285,32 @@ function drawL1() {
   if (!ART1) buildArt1(); if (g1.cx === undefined) camL1(1);
   const t = T, e = g1.e, p = g1.p, cam = g1.cx, c = cut && cut.k === 'handoff' ? cut : null, dt = clamp(t - l1Last, 0, .05); l1Last = t;
   // 1 sky (screen-fixed), 2 skyline (slow), 3 water, 4 ferry, 5 luzzijiet — each moves independently
-  ctx.fillStyle = SKY_TOP; ctx.fillRect(0, -TOP - 2, VW, TOP + 4); ctx.drawImage(ART1.sky, mod(t * 1.2, 60) - 60, -70, Math.max(VW + 60, 700) + 60, 262);
+  const painted = IMG.skyline, skw = painted ? painted.naturalWidth * HZ / painted.naturalHeight : 1500;
+  const sx = painted ? Math.max(VW - skw, -49 - (cam + 32) * Z1 * .04) : -375 - cam * Z1 * .05;
+  if (painted) { ctx.fillStyle = SKY_EDGE; ctx.fillRect(0, -TOP - 2, VW, TOP + 4); ctx.drawImage(painted, 0, 18, painted.naturalWidth, painted.naturalHeight - 18, sx, 0, skw, HZ + .5); }
+  else { ctx.fillStyle = SKY_TOP; ctx.fillRect(0, -TOP - 2, VW, TOP + 4); ctx.drawImage(ART1.sky, mod(t * 1.2, 60) - 60, -70, Math.max(VW + 60, 700) + 60, 262); ctx.drawImage(ART1.skyline, sx, HZ - 160, 1500, 170); }
   gulls(t);
-  const sx = -375 - cam * Z1 * .05; ctx.drawImage(ART1.skyline, sx, HZ - 160, 1500, 170);
   waterBack(t, cam * Z1);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, HZ, VW, 46); ctx.clip(); ctx.globalAlpha = .2; ctx.translate(Math.sin(t * .9) * 1.2, HZ); ctx.scale(1, -.4); ctx.drawImage(ART1.skyline, sx, -160, 1500, 170); ctx.restore();
-  const fx_ = mod(520 + t * 9 - cam * Z1 * .22 + 320, VW + 1100) - 320, fy = 221 + Math.sin(t * .9) * .7;
-  ctx.fillStyle = 'rgba(190,40,50,.22)'; ctx.fillRect(fx_ + 8, fy - 1, 272, 9); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(fx_ + 20, fy + 8, 230, 6);
-  ctx.fillStyle = '#fff'; for (let i = 0; i < 11; i++) { ctx.globalAlpha = .8 - i * .07; ctx.beginPath(); ctx.ellipse(fx_ - 2 - i * 15 - mod(t * 22, 15), fy + .5 + (i % 2), 11 - i * .6, 1.8, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = .85; ctx.beginPath(); ctx.ellipse(fx_ + 284, fy, 13, 2.2, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.drawImage(ART1.ferry, fx_, fy - FERRY.wl, FERRY.w, FERRY.h);
-  for (const [wx, sk] of FERRY.waves) { ctx.strokeStyle = sk; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(fx_ + wx + 2, fy - FERRY.wl + 39); ctx.lineTo(fx_ + wx + 4.5 + Math.sin(t * 7 + wx) * 2, fy - FERRY.wl + 31.5); ctx.stroke(); }
+  ctx.save(); ctx.beginPath(); ctx.rect(0, HZ, VW, 46); ctx.clip(); ctx.globalAlpha = painted ? .3 : .2; ctx.translate(Math.sin(t * .9) * 1.2, HZ); ctx.scale(1, -.4); if (painted) ctx.drawImage(painted, sx, -HZ, skw, HZ); else ctx.drawImage(ART1.skyline, sx, -160, 1500, 170); ctx.restore();
+  const FW = IMG.ferry ? 236 : 300, fx_ = mod(520 + t * 9 - cam * Z1 * .22 + 320, VW + 1100) - 320, fy = 221 + Math.sin(t * .9) * .7;
+  ctx.fillStyle = 'rgba(190,40,50,.22)'; ctx.fillRect(fx_ + 8, fy - 1, FW - 28, 9); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(fx_ + 20, fy + 8, FW - 70, 6);
+  const wake = () => { ctx.fillStyle = '#fff'; for (let i = 0; i < 11; i++) { ctx.globalAlpha = .8 - i * .07; ctx.beginPath(); ctx.ellipse(fx_ + 2 - i * 15 - mod(t * 22, 15), fy + .5 + (i % 2), 11 - i * .6, 1.8, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = .85; ctx.beginPath(); ctx.ellipse(fx_ + FW - 12, fy, 13, 2.2, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; };
+  if (IMG.ferry) { const fh = FW * IMG.ferry.naturalHeight / IMG.ferry.naturalWidth; ctx.drawImage(IMG.ferry, fx_, fy + 3 - fh, FW, fh); wake(); ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 16; i++) ctx.fillRect(fx_ + 6 + i * (FW - 20) / 16 + Math.sin(t * 3 + i) * 2, fy + 1 + Math.sin(t * 2 + i * 2) * .7, 9, 1.3); }
+  else { wake(); ctx.drawImage(ART1.ferry, fx_, fy - FERRY.wl, FERRY.w, FERRY.h);
+    for (const [wx, sk] of FERRY.waves) { ctx.strokeStyle = sk; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(fx_ + wx + 2, fy - FERRY.wl + 39); ctx.lineTo(fx_ + wx + 4.5 + Math.sin(t * 7 + wx) * 2, fy - FERRY.wl + 31.5); ctx.stroke(); } }
   const LC = [{ c1: '#1f6fc2' }, { c1: '#2f9d57', c3: '#1f6fc2', tarp: '#d6312b', sail: 1 }, { c1: '#d6312b', c3: '#2f9d57', tarp: '#1f6fc2' }, { c1: '#1f6fc2', sail: 1 }];
-  for (let i = 0; i < 6; i++) { const lx = (i * 430 + 250 - cam) * Z1 * .62 + 40; if (lx > -90 && lx < VW + 90) luzzuArt(lx, 240 + (i % 2) * 5, 1.05, t + i, LC[i % 4]); }
+  for (let i = 0; i < 6; i++) { const lx = (i * 470 + 262 - cam) * Z1 * .62 + 40, ly = 243 + (i % 2) * 5; if (lx < -100 || lx > VW + 100) continue;
+    if (!IMG.luzzu) { luzzuArt(lx, ly - 3, 1.05, t + i, LC[i % 4]); continue; }
+    const lw = 126, lh = lw * IMG.luzzu.naturalHeight / IMG.luzzu.naturalWidth, bobL = Math.sin(t * 1.4 + i * 2) * 1.6;
+    ctx.save(); ctx.translate(lx, ly + bobL); ctx.save(); ctx.scale(1, -.45); ctx.globalAlpha = .25; ctx.drawImage(IMG.luzzu, -lw / 2, -lh + 6, lw, lh); ctx.restore();
+    ctx.rotate(Math.sin(t * 1.1 + i) * .022); ctx.drawImage(IMG.luzzu, -lw / 2, -lh + 5, lw, lh); ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.65)'; for (let k = 0; k < 8; k++) ctx.fillRect(lx - 60 + k * 15 + Math.sin(t * 2.4 + k) * 2.5, ly + 1.4 + Math.sin(t * 2 + k * 1.7) * .8, 9, 1.3); }
   // 6 foreground: house, quays, pontoon, people
-  const hx0 = L1X(HOUSE.x0); if (hx0 + (HOUSE.x1 - HOUSE.x0) * Z1 > 0) { ctx.drawImage(ART1.house, hx0, L1Y(250) - HOUSE.h * Z1, (HOUSE.x1 - HOUSE.x0) * Z1, HOUSE.h * Z1);
-    const lx = L1X(40 + 18.8), ly = L1Y(250 - 103.5), gl = ctx.createRadialGradient(lx, ly, 1, lx, ly, 34); gl.addColorStop(0, `rgba(255,225,150,${.5 + Math.sin(t * 9) * .04})`); gl.addColorStop(1, 'rgba(255,225,150,0)'); ctx.fillStyle = gl; ctx.fillRect(lx - 34, ly - 34, 68, 68); }
-  ART1.quays.forEach((img, i) => { const x = L1X(ART1.qx[i]), w = img.width / QRES * Z1; if (x < VW && x + w > 0) ctx.drawImage(img, x, L1Y(250), w, 34 * Z1); });
+  const glow = (lx, ly) => { const gl = ctx.createRadialGradient(lx, ly, 1, lx, ly, 34); gl.addColorStop(0, `rgba(255,225,150,${.5 + Math.sin(t * 9) * .04})`); gl.addColorStop(1, 'rgba(255,225,150,0)'); ctx.fillStyle = gl; ctx.fillRect(lx - 34, ly - 34, 68, 68); };
+  if (IMG.house) { const hw = 148, hh = hw * IMG.house.naturalHeight / IMG.house.naturalWidth, hx = L1X(-36), hy = L1Y(250) - hh * .9622; if (hx + hw > 0) { ctx.drawImage(IMG.house, hx, hy, hw, hh); glow(hx + hw * .93, hy + hh * .455); } }
+  else { const hx0 = L1X(HOUSE.x0); if (hx0 + (HOUSE.x1 - HOUSE.x0) * Z1 > 0) { ctx.drawImage(ART1.house, hx0, L1Y(250) - HOUSE.h * Z1, (HOUSE.x1 - HOUSE.x0) * Z1, HOUSE.h * Z1); glow(L1X(40 + 18.8), L1Y(250 - 103.5)); } }
+  if (STONE_Q) STONE_Q.forEach((img, i) => { const x = L1X(ART1.qx[i]), w = img.width * TPX; if (x < VW && x + w > 0) ctx.drawImage(img, x, L1Y(250) - .4, w, img.height * TPX); });
+  else ART1.quays.forEach((img, i) => { const x = L1X(ART1.qx[i]), w = img.width / QRES * Z1; if (x < VW && x + w > 0) ctx.drawImage(img, x, L1Y(250), w, 34 * Z1); });
   [300, 880, 1512, 1720].forEach(bollardArt);
   const bob = pontoonBob(t);
   if (p.tied) { if (p.x < 1100) ropeLine(L1X(880), L1Y(250) - 8, L1X(p.x + 4.5), L1Y(p.y) - 8 + bob, 9); else ropeLine(L1X(p.x + 105.5), L1Y(p.y) - 8 + bob, L1X(1512), L1Y(250) - 8, 9); }
