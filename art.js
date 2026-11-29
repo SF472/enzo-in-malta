@@ -11,12 +11,14 @@ const F_D = 'Bungee, Impact, "Arial Black", sans-serif';
 const F_U = '"Chakra Petch", "Trebuchet MS", Verdana, sans-serif';
 
 /* ---------------- Audio ---------------- */
+const VOLS = [1, .3, 0]; // normal, low, mute
+let volIdx = 0; try { const v = +localStorage.getItem('enzo.vol'); if (v === 1 || v === 2) volIdx = v; } catch (e) {}
 let ac = null, master, musicBus, sfxBus, analyser, noiseBuf, freqData;
 function initAudio() {
-  if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
+  if (ac) { if (ac.state !== 'running' && !window.enzoPaused) ac.resume().catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ac = new AC();
-  master = ac.createGain(); master.gain.value = 0.9;
+  master = ac.createGain(); master.gain.value = 0.9 * VOLS[volIdx];
   const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
   musicBus = ac.createGain(); musicBus.gain.value = 0.42;
   analyser = ac.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.72;
