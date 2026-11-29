@@ -26,12 +26,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes pulse{0%{transform:scale(1)}35%{transform:scale(1.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 2px #ffd76a,0 6px 22px rgba(255,200,80,.6)}100%{transform:scale(1)}}
 #hint{flex:0 1 auto;margin:2px auto 0;min-width:0;border-radius:999px;padding:7px 18px;font-size:clamp(11.5px,3.5vmin,15px);font-weight:500;letter-spacing:.02em;text-align:center;text-wrap:balance}
 #hud[data-s="dj"] #hint{position:absolute;left:50%;top:30vh;transform:translateX(-50%);width:max-content;max-width:90%}
-.hudR{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
+.hudR{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
 #hint+.hudR{margin-left:0}#hint[hidden]+.hudR,#hud[data-s="dj"] .hudR{margin-left:auto}
 #bank{display:flex;align-items:center;gap:7px;border-radius:999px;padding:0 15px 0 11px;height:clamp(44px,11.5vmin,48px);font-weight:700;font-size:clamp(13px,4vmin,17px);letter-spacing:.05em;font-variant-numeric:tabular-nums}
 #bank svg{width:clamp(22px,7vmin,28px);height:auto}
 #bank .val{color:#ffb3cb;min-width:.6em}
-.round{pointer-events:auto;display:grid;place-items:center;width:clamp(44px,11.5vmin,48px);height:clamp(44px,11.5vmin,48px);border-radius:50%;padding:0}
+.round{pointer-events:auto;display:grid;place-items:center;width:clamp(42px,11vmin,46px);height:clamp(42px,11vmin,46px);position:relative;border-radius:50%;padding:0}
 .round svg{width:54%;height:54%}
 .round:active{transform:scale(.92);background:rgba(120,100,130,.6)}
 #hud[data-mode="cut"] #score,#hud[data-mode="cut"] #btnRestart{display:none}
@@ -120,3 +120,22 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .info #btnPractice{margin-top:8px;font-size:14px;font-weight:700;border-color:rgba(160,255,244,.85);background:linear-gradient(180deg,rgba(40,170,165,.7),rgba(12,96,108,.75))}
 #finalNote{font-size:clamp(12px,3.4vh,15px);color:var(--muted)}
 #hud #bank .lab{white-space:nowrap}
+
+/* speaker, pause, exit */
+.round::after{content:"";position:absolute;inset:-3px}
+.round.letter{font-family:var(--f-g);font-weight:800;font-size:17px;line-height:1}
+#btnVol[data-v="2"]{opacity:.8}
+#hud[data-s="celebrate"] #score,#hud[data-s="celebrate"] #bank,#hud[data-s="celebrate"] #btnRestart,#hud[data-s="celebrate"] #hint{display:none}
+.k{display:none;font-weight:inherit}.kbd .k{display:inline}.kbd p.k{display:block}
+#pause{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,6,26,.6);font-family:var(--f-g);
+  padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
+#pause .card{border-radius:22px;padding:clamp(14px,5vh,24px) clamp(18px,4vw,30px);text-align:center;max-width:min(92%,420px)}
+#pause h2{margin:0 0 12px;font-weight:800;font-size:clamp(22px,7vh,32px);letter-spacing:.02em}
+#pause p{margin:0 0 12px;font-size:14px;color:#e8e4f4}
+#pause .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#pause .kHint{margin:12px 0 0;font-size:12px;color:var(--muted);letter-spacing:.04em}
+#pause[data-view="pause"] .vExit,#pause[data-view="exit"] .vPause{display:none}
+
+#pause .card:focus{outline:none}
+
+@media (max-width:940px){#bank{padding:0 12px 0 9px;gap:5px}#bank:not([data-prac="1"]) .lab{display:none}#bank[data-prac="1"] .lab{font-size:9px;letter-spacing:.04em}}
