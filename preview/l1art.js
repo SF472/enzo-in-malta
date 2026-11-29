@@ -436,7 +436,7 @@ const DK = { k: 1079 / 1400, W: 1079, floor: 318 };
 /* Proportions: the DJ stand is the 110 cm reference. In the painting it measures 126 px from the floor at its base (y 539) to the surface the CDJs sit on (y 413).
    A 165 cm adult is 1.5x that = 189 px at the stand's distance. Size then grows with how far below the horizon (y 284) the feet are. */
 const PX3 = 360 / 667, adultH = y => 189 * PX3 * (y - 284 * PX3) / ((539 - 284) * PX3);
-const UPRIGHT = { enzo: 402, w: 313, x: 313, m: 316, n: 316 }; // each character's upright height in their own artwork, soles to top of head (no hats or raised hands) // the game's deck positions are squeezed by k to fit the painting
+const UPRIGHT = { enzo: 402, w: 284, x: 284, m: 296, n: 296 }; // each character's upright height in their own artwork, soles to top of head (no hats or raised hands) // the game's deck positions are squeezed by k to fit the painting
 const DSPR = {"w0": [0, 0, 187, 300, 77.1], "x0": [195, 0, 187, 300, 77.1], "w1": [390, 5, 219, 295, 140.1], "x1": [617, 5, 219, 295, 140.1], "m0": [844, 3, 179, 297, 108.5], "n0": [1031, 3, 179, 297, 108.5], "m1": [1218, 0, 223, 300, 118.9], "n1": [1449, 0, 223, 300, 118.9]};
 const DANCE = [{ c: 'w', x: 505, y: 296, off: 0, dir: 1 }, { c: 'm', x: 592, y: 304, off: .5, dir: -1 }, { c: 'x', x: 676, y: 293, off: 1, dir: -1 }, { c: 'n', x: 752, y: 302, off: 1.5, dir: 1 }, { c: 'w', x: 826, y: 295, off: .5, dir: -1 }, { c: 'm', x: 432, y: 306, off: 1, dir: 1 }];
 function dancer(d, x, y, sc, bp) { // feet stay planted; the pose flips on the beat with a small bounce
