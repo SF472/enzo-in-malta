@@ -46,7 +46,21 @@ app.insertAdjacentHTML('beforeend', `
   <div class="mLeft">
     <h1>Enzo <span>in Malta</span></h1>
     <p class="story">${STORY}</p>
-    <button id="btnPlay" type="button">Play</button>
+    <div id="profile">
+      <div class="pView">
+        <p class="pLab">Your avatar</p>
+        <p class="pName" id="pName"></p>
+        <p class="pBank" id="pBank" hidden></p>
+        <div class="pRow"><button id="btnPlay" type="button" class="glassBtn primary">Play</button><button id="btnRename" type="button" class="glassBtn">Change avatar name</button></div>
+      </div>
+      <form class="pEdit" id="pEdit" hidden novalidate>
+        <label class="pLab" for="pInput">Avatar name</label>
+        <input id="pInput" type="text" maxlength="20" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <p class="pErr" id="pErr" role="alert" hidden>Enter a name to save.</p>
+        <div class="pRow"><button id="btnSaveName" type="submit" class="glassBtn primary">Save</button><button id="btnCancelName" type="button" class="glassBtn">Cancel</button></div>
+      </form>
+      <p class="pNote">Saved on this device. Clearing browser data can erase your coins.</p>
+    </div>
     <button id="btnA2hs" class="linkBtn" type="button" hidden>Add to Home Screen</button>
   </div>
   <div class="mRight">
@@ -380,7 +394,7 @@ function gameComplete() { $('#finalBank').textContent = bank; setScene('complete
 /* ---------------- Celebration and piggy bank ---------------- */
 function celebrate(n, pts, next) {
   if (awarded[n]) return; awarded[n] = true;
-  const from = bank; bank += pts; stopMusic(); fx.length = 0; caption = null;
+  const from = bank; bank += pts; profile.coins = bank; profile.payouts.push({ level: n, coins: pts, at: Date.now() }); if (profile.payouts.length > 200) profile.payouts.shift(); saveProfile(); stopMusic(); fx.length = 0; caption = null;
   const nb = pts ? Math.min(pts, 10) : 0, batches = []; for (let i = 0; i < nb; i++) batches.push(Math.floor(pts / nb) + (i < pts % nb ? 1 : 0));
   cel = { n, pts, from, rem: pts, shown: from, t: 0, batches, sent: 0, coins: [], bounce: 0, endT: null, next, done: false, bg: scene, st: 0, run: runId, log: [] };
   setScene('celebrate'); sfx.fanfare();
@@ -476,21 +490,44 @@ function syncFs() { const fb = $('#btnFs'), lab = fsNow() ? 'Exit full screen' :
 $('#btnFs').addEventListener('click', ev => { ev.currentTarget.blur(); if (fsNow()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else enterFs(false); });
 document.addEventListener('fullscreenchange', syncFs); document.addEventListener('webkitfullscreenchange', syncFs);
 
+/* ---------------- Player profile: kept only in this browser's storage, never sent anywhere ---------------- */
+const PKEY = /\/preview\//.test(location.pathname) ? 'enzo.preview.profile.v1' : 'enzo.profile.v1';
+const NAME_A = ['Deity', 'Turbo', 'Neon', 'Captain', 'Disco', 'Rocket', 'Lucky', 'Velvet', 'Cosmic', 'Harbour', 'Salty', 'Golden', 'Pixel', 'Mighty', 'Sunny', 'Funky', 'Electric', 'Royal'];
+const NAME_B = ['Slick', 'Wave', 'Luzzu', 'Falcon', 'Comet', 'Groove', 'Tide', 'Dash', 'Sardine', 'Blaze', 'Storm', 'Breeze', 'Knight', 'Echo', 'Bolt', 'Spark', 'Anchor', 'Mango'];
+const pickOf = a => a[Math.floor(Math.random() * a.length)], cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+function loadProfile() {
+  try { const p = JSON.parse(localStorage.getItem(PKEY)); if (p && typeof p.id === 'string' && cleanName(p.name)) return { id: p.id, name: cleanName(p.name), coins: Math.max(0, Math.floor(+p.coins || 0)), payouts: Array.isArray(p.payouts) ? p.payouts : [], started: !!p.started }; } catch (e) {}
+  const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'p-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  return { id, name: pickOf(NAME_A) + ' ' + pickOf(NAME_B), coins: 0, payouts: [], started: false };
+}
+function saveProfile() { try { localStorage.setItem(PKEY, JSON.stringify(profile)); return true; } catch (e) { return false; } }
+const profile = loadProfile(), returning = profile.started;
+function renderProfile() {
+  $('#pName').textContent = profile.name; $('#btnPlay').textContent = (returning ? 'Continue as ' : 'Play as ') + profile.name;
+  const b = $('#pBank'); b.hidden = !returning && !profile.coins; b.textContent = `Piggy bank: ${profile.coins} ${profile.coins === 1 ? 'coin' : 'coins'}`;
+}
+function editName(open) { const f = $('#pEdit'), inp = $('#pInput'); $('.pView').hidden = open; f.hidden = !open; $('#pErr').hidden = true;
+  if (open) { inp.value = profile.name; inp.focus(); inp.select(); try { inp.setSelectionRange(0, inp.value.length); } catch (e) {} } else { inp.blur(); renderProfile(); } }
+$('#btnRename').addEventListener('click', () => editName(true));
+$('#btnCancelName').addEventListener('click', () => editName(false));
+$('#pEdit').addEventListener('submit', ev => { ev.preventDefault(); const n = cleanName($('#pInput').value); if (!n) { $('#pErr').hidden = false; $('#pInput').focus(); return; } profile.name = n; saveProfile(); editName(false); });
+$('#pInput').addEventListener('keydown', ev => { if (ev.key === 'Escape') editName(false); });
+
 /* ---------------- Menus ---------------- */
 function pick(c) { choice = c; document.querySelectorAll('.opt').forEach(b => b.setAttribute('aria-checked', b.dataset.c === c ? 'true' : 'false')); $('#infoA').textContent = INFO[c][0]; $('#infoB').textContent = INFO[c][1]; }
 document.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => pick(b.dataset.c)));
 function startGame(c) {
-  initAudio(); runId++; bank = 0; awarded = {}; cel = null; cut = null; dj = null; fx.length = 0; setBankHud(0);
+  initAudio(); runId++; profile.started = true; saveProfile(); bank = profile.coins; awarded = {}; cel = null; cut = null; dj = null; fx.length = 0; setBankHud(bank);
   if (c === '1') startL1(); else if (c === '2') startL2(); else if (c === '3') startL3(); else startDJ();
 }
-function showMenu() { runId++; stopMusic(); cel = null; cut = null; dj = null; caption = null; fx.length = 0; g1 = freshL1(); setScene('menu'); }
+function showMenu() { runId++; stopMusic(); cel = null; cut = null; dj = null; caption = null; fx.length = 0; g1 = freshL1(); setScene('menu'); renderProfile(); }
 $('#btnPlay').addEventListener('click', ev => { ev.currentTarget.blur(); if (isTouch() && !isStandalone() && innerWidth > innerHeight) enterFs(false); startGame(choice); });
 $('#btnAgain').addEventListener('click', ev => { ev.currentTarget.blur(); startGame('1'); });
 $('#btnChoose').addEventListener('click', ev => { ev.currentTarget.blur(); showMenu(); });
 $('#btnRestart').addEventListener('click', ev => { ev.currentTarget.blur(); fx.length = 0; if (scene === 'l1') startL1(); else if (scene === 'l2') startL2(); else if (scene === 'l3') startL3(); else if (scene === 'dj') startDJ(); });
 
 /* ---------------- Boot ---------------- */
-g1 = freshL1(); pick('1'); setScene('menu'); resize(); syncFs();
+g1 = freshL1(); pick('1'); setScene('menu'); renderProfile(); resize(); syncFs();
 if (/\/preview\//.test(location.pathname)) $('.mLeft').insertAdjacentHTML('afterbegin', '<span class="badge">Graphics preview</span>');
 
 /* ---------------- Add to Home Screen ---------------- */
@@ -541,4 +578,5 @@ if (canOfferInstall() && !a2Store.get()) { a2.dataset.view = 'ask'; a2.hidden = 
 if (document.fonts && document.fonts.load) { document.fonts.load('20px Bungee'); document.fonts.load('600 12px "Chakra Petch"'); document.fonts.load('800 10px Outfit').then(() => { if (ART1) ART1.ferry = paintFerry(); }); }
 requestAnimationFrame(ts => { last = ts; frame(ts); });
 window.__enzoInstall = { get evt() { return installEvt; } };
+window.__enzoProfile = { get p() { return profile; }, key: PKEY };
 window.__enzo = { get s() { return { scene, score, bank, lvl, g1, g2, g3, dj, cel, cut, VW, SC, OY, music: music.id, now: audioNow(), acState: ac && ac.state, awarded, keys }; }, djLayout, L2_FIN, W2 };
