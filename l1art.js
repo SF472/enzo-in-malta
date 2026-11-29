@@ -132,11 +132,14 @@ function paintHouse() {
 let ART1 = null;
 /* painted artwork supplied as image files; the code-drawn versions above stay as the fallback while these load */
 const IMG = {}, TPX = 2 / 5.2265; // TPX: virtual units per pixel of the reference painting
-for (const [k, f] of [['skyline', 'harbour-skyline.webp'], ['house', 'harbour-house.webp'], ['ferry', 'ferry.webp'], ['luzzu', 'luzzu.webp'], ['stone', 'quay-ring.webp'], ['enzo', 'enzo-sheet.webp']]) { const im = new Image(); im.onload = () => { IMG[k] = im; if (k === 'stone') stoneQuays(); if (k === 'skyline') skyTop(); }; im.src = 'assets/' + f + '?v=7'; }
+for (const [k, f] of [['skyline', 'harbour-skyline.webp'], ['house', 'harbour-house.webp'], ['ferry', 'ferry.webp'], ['luzzu', 'luzzu.webp'], ['stone', 'quay-ring.webp'], ['enzo', 'enzo-sheet.webp'], ['fist', 'enzo-fist.webp'], ['fisher', 'fisherman.webp'], ['driver', 'driver.webp']]) { const im = new Image(); im.onload = () => { IMG[k] = im; if (k === 'stone') stoneQuays(); if (k === 'skyline') skyTop(); }; im.src = 'assets/' + f + '?v=8'; }
 let SKY_EDGE = SKY_TOP, STONE_Q = null;
 /* painted Enzo: 6 x 2 cells of 256 x 512, soles 24 px above each cell's bottom. ax = where his body centre sits in each cell, so frames don't jitter. */
 const EZ = { base: 488, s: .205, ax: [[141, 132, 135, 130, 127, 133], [128, 128, 126, 128, 120, 105]] };
 function enzoSprite(x, y, dir, row, col, k) { const s = EZ.s * (k || 1); ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s); ctx.drawImage(IMG.enzo, col * 256, row * 512, 256, 512, -EZ.ax[row][col], -EZ.base, 256, 512); ctx.restore(); }
+/* single painted figures: h = height on screen, ax = body centre in the image (px), soles at the bottom edge */
+const STAND = { fist: { h: 83.2, ax: 148 }, fisher: { h: 78, ax: 132.7 }, driver: { h: 88, ax: 174.4 } };
+function standee(k, x, y, dir, scale) { const im = IMG[k], d = STAND[k], s = d.h / im.naturalHeight * (scale || 1); ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s); ctx.drawImage(im, -d.ax, -im.naturalHeight); ctx.restore(); }
 function enzoFrame(e, won) { // [row, column, lift]
   const a = g1.anim;
   if (e.pose === 'jump' || !e.on) return a.air < .06 && e.pose !== 'jump' ? [1, 1, 0] : (e.vy < 40 || e.pose === 'jump') ? [1, 2, 0] : [1, 3, 0];
@@ -218,7 +221,7 @@ const pontoonBob = t => Math.sin(t * 2.1) * .9;
 /* ---------- articulated character rig (100 units tall, origin at the soles) ---------- */
 const PAL_ENZO = { skin: '#eb9a5f', skinD: '#c9773f', hair: '#3b2416', hairL: '#6b4426', shirt: '#8a9a3e', shirtD: '#6c7c2e', pants: '#f2e2bd', pantsD: '#d8c49a', cuff: '#f8edd2', shoe: '#b9472b', sole: '#f4e8d2', bag: '#9a5324', belt: '#6b3a1c', wavy: 1 };
 const PAL_FISHER = { skin: '#d99a6c', skinD: '#b97a4c', hair: '#e9e6df', hairL: '#fff', shirt: '#3a6aa8', shirtD: '#2a4f85', pants: '#6b5a44', pantsD: '#54442f', cuff: '#7c6a52', shoe: '#3a2a22', sole: '#d8cdb8', belt: '#3a2a22', cap: '#2f3550', beard: 1 };
-const PAL_DRIVER = { skin: '#c98d5e', skinD: '#a8703f', hair: '#17120f', hairL: '#3a2a22', shirt: '#ff8a3c', shirtD: '#d96a22', pants: '#2a3044', pantsD: '#1c2233', cuff: '#343b52', shoe: '#22222a', sole: '#e8e2d6', belt: '#1c2233', shades: 1 };
+const PAL_DRIVER = { skin: '#d98a4e', skinD: '#b96c36', hair: '#2a1c14', hairL: '#4a3424', shirt: '#d8382c', shirtD: '#a8261e', pants: '#2f9c94', pantsD: '#237a74', cuff: '#d98a4e', shoe: '#33353c', sole: '#5a5c63', belt: '#2a2a2e' };
 function ik2(ax, ay, bx, by, l1, l2, dir) { let dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || .001; const m = l1 + l2 - .05; if (d > m) { dx *= m / d; dy *= m / d; d = m; bx = ax + dx; by = ay + dy; } const a = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)), ang = Math.atan2(dy, dx) + dir * a; return [ax + Math.cos(ang) * l1, ay + Math.sin(ang) * l1, bx, by]; }
 const POSES = {
   idle: t => { const b = Math.sin(t * 2.2); return { hip: [0, -46.6 + b * .5], lean: .03, fF: [6, -4], fB: [-5, -4], hF: [8, -41 + b * .7], hB: [-6, -42 + b * .7], blow: 0 }; },
@@ -328,7 +331,8 @@ function drawL1() {
   if (p.tied) { if (p.x < 1100) ropeLine(L1X(880), L1Y(250) - 8, L1X(p.x + 4.5), L1Y(p.y) - 8 + bob, 9); else ropeLine(L1X(p.x + 105.5), L1Y(p.y) - 8 + bob, L1X(1512), L1Y(250) - 8, 9); }
   pontoonArt(p, t);
   const shadow = (wx, wy, k) => { ctx.fillStyle = `rgba(90,40,60,${.26 * k})`; ctx.beginPath(); ctx.ellipse(L1X(wx), L1Y(wy) + 1, 17 * k, 3.4 * k, 0, 0, TAU); ctx.fill(); };
-  shadow(118, 250, 1); drawRig(L1X(118), L1Y(250), RS, 1, rigPose('fisher', g1.sail ? POSES.cheer(t * .5) : (e.x < 260 ? POSES.wave(t) : POSES.idle(t + 2)), dt, 10), PAL_FISHER);
+  const FX = 850; shadow(FX, 250, 1);
+  if (IMG.fisher) standee('fisher', L1X(FX), L1Y(250) + .6, 1, 1 + Math.sin(t * 2) * .004); else drawRig(L1X(FX), L1Y(250), RS, 1, rigPose('fisher', g1.sail ? POSES.cheer(t * .5) : POSES.idle(t + 2), dt, 10), PAL_FISHER);
   if (!g1.sail) { const sx2 = L1X(SAIL_X), gy = L1Y(250), b = Math.sin(t * 3) * 3; ctx.save(); ctx.translate(sx2, gy); ctx.scale(Z1, Z1);
     ctx.fillStyle = '#8a5a2e'; ctx.fillRect(-13, -11, 26, 11); ctx.fillStyle = '#a97440'; ctx.fillRect(-13, -11, 26, 2); ctx.fillStyle = 'rgba(60,30,10,.5)'; ctx.fillRect(-4.6, -9, 1, 9); ctx.fillRect(4, -9, 1, 9); ctx.fillStyle = '#6b4226'; ctx.fillRect(-1.2, -50, 2.4, 40);
     ctx.fillStyle = '#f8eed2'; ctx.beginPath(); ctx.moveTo(2, -49); ctx.quadraticCurveTo(28, -34, 21, -13); ctx.lineTo(2, -13); ctx.fill(); ctx.fillStyle = '#e8d9b0'; ctx.beginPath(); ctx.moveTo(-2, -44); ctx.lineTo(-17, -13); ctx.lineTo(-2, -13); ctx.fill(); ctx.strokeStyle = 'rgba(180,140,90,.5)'; ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(5, -40); ctx.quadraticCurveTo(15, -30, 14, -14); ctx.stroke(); ctx.restore();
@@ -337,14 +341,16 @@ function drawL1() {
     ctx.save(); ctx.translate(L1X(c.sx), L1Y(WL + 2) + Math.sin(t * 3) * 1.5); ctx.scale(Z1, Z1); jetski(0, 0, -c.spray * .08, c.spray, t, null); ctx.restore();
     const seat = c.ph === 'arrive' || c.ph === 'settle';
     if (seat) drawRig(L1X(c.sx - 13), L1Y(WL - 14) + Math.sin(t * 3) * 1.5, RS, -1, POSES.sit(), PAL_DRIVER);
+    else if (IMG.driver && c.dpose === 'wave') { shadow(c.dx, c.dy, 1.1); standee('driver', L1X(c.dx), L1Y(c.dy) + .8, -1, 1 + Math.sin(t * 2.4) * .004); }
     else { if (c.dpose !== 'jump') shadow(c.dx, c.dy, 1); drawRig(L1X(c.dx), L1Y(c.dy), RS, c.ddir, rigPose('driver', c.dpose === 'walk' ? POSES.run(t * 9) : c.dpose === 'jump' ? POSES.up() : POSES.wave(t), dt, 18), PAL_DRIVER); }
     if (c.ph === 'seated') { if (IMG.enzo) enzoSprite(L1X(c.sx - 9), L1Y(WL - 5) + Math.sin(t * 3) * 1.5, 1, 1, 5); else drawRig(L1X(c.sx - 13), L1Y(WL - 14) + Math.sin(t * 3) * 1.5, RS, 1, POSES.sit(), PAL_ENZO); }
   }
   if (e.dead <= 0 && !(c && c.ph === 'seated')) {
     const P = enzoPose(e, g1.won > 0, dt), oy = e.on && e.gr === p ? bob : 0;
     if (e.on) shadow(e.x, e.y, 1); else { const gy = groundBelow(e.x); if (gy) shadow(e.x, gy, clamp(1 - (gy - e.y) / 110, .35, 1)); }
-    if (IMG.enzo) { const [fr, fc, lift] = enzoFrame(e, g1.won > 0); enzoSprite(L1X(e.x), L1Y(e.y) + oy - lift, e.dir, fr, fc); } else drawRig(L1X(e.x), L1Y(e.y) + oy, RS, e.dir, P, PAL_ENZO);
-    if (g1.sail && g1.won > 0) { const sx2 = L1X(e.x), sy2 = L1Y(e.y) - 96 * RS - Math.abs(Math.sin(t * 8)) * 4; ctx.fillStyle = '#f8eed2'; rr(sx2 - 24, sy2 - 7, 48, 13, 6); ctx.fill(); ctx.fillStyle = '#d6312b'; ctx.fillRect(sx2 - 3, sy2 - 7, 6, 13); }
+    if (IMG.fist && g1.won > 0 && e.on) standee('fist', L1X(e.x), L1Y(e.y) + .4, e.dir);
+    else if (IMG.enzo) { const [fr, fc, lift] = enzoFrame(e, g1.won > 0); enzoSprite(L1X(e.x), L1Y(e.y) + oy - lift, e.dir, fr, fc); } else drawRig(L1X(e.x), L1Y(e.y) + oy, RS, e.dir, P, PAL_ENZO);
+    if (g1.sail && g1.won > 0 && !IMG.fist) { const sx2 = L1X(e.x), sy2 = L1Y(e.y) - 96 * RS - Math.abs(Math.sin(t * 8)) * 4; ctx.fillStyle = '#f8eed2'; rr(sx2 - 24, sy2 - 7, 48, 13, 6); ctx.fill(); ctx.fillStyle = '#d6312b'; ctx.fillRect(sx2 - 3, sy2 - 7, 6, 13); }
   }
   waterFront(t);
 }
